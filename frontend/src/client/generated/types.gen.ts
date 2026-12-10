@@ -8961,6 +8961,65 @@ export type TasksReadByIndexResponses = {
 
 export type TasksReadByIndexResponse = TasksReadByIndexResponses[keyof TasksReadByIndexResponses];
 
+export type ProjectTasksExportData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the project/list to export.
+         */
+        project: number;
+    };
+    query?: {
+        /**
+         * Output format. Defaults to CSV; JSON is a single parseable document containing projects and tasks.
+         */
+        format?: 'csv' | 'json';
+        /**
+         * How task and project descriptions are serialized. Stored descriptions are HTML; use markdown for a readable plain-text archive.
+         */
+        description_format?: 'html' | 'markdown';
+        /**
+         * Project ids to export. Repeat the parameter or pass a comma-separated list. When omitted, every project the authenticated principal can read is exported.
+         */
+        project_ids?: Array<number> | null;
+        /**
+         * Inclusive task creation lower bound. Accepts RFC 3339, YYYY-MM-DD or common date-time layouts in UTC.
+         */
+        created_from?: string;
+        /**
+         * Inclusive task creation upper bound. A date-only value covers the whole UTC day.
+         */
+        created_to?: string;
+        /**
+         * Inclusive due-date lower bound in UTC. Tasks without a due date are excluded when either due range bound is set.
+         */
+        due_from?: string;
+        /**
+         * Inclusive due-date upper bound in UTC. A date-only value covers the whole UTC day.
+         */
+        due_to?: string;
+    };
+    url: '/projects/{project}/tasks/export';
+};
+
+export type ProjectTasksExportErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTasksExportError = ProjectTasksExportErrors[keyof ProjectTasksExportErrors];
+
+export type ProjectTasksExportResponses = {
+    /**
+     * A streaming task archive. CSV includes a UTF-8 BOM and quoted RFC 4180 rows; JSON is one object with projects and tasks arrays.
+     */
+    200: Blob | File;
+};
+
+export type ProjectTasksExportResponse = ProjectTasksExportResponses[keyof ProjectTasksExportResponses];
+
 export type ProjectTeamsListData = {
     body?: never;
     path: {
@@ -10221,6 +10280,60 @@ export type TasksTrashCountResponses = {
 };
 
 export type TasksTrashCountResponse = TasksTrashCountResponses[keyof TasksTrashCountResponses];
+
+export type TasksExportData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Output format. Defaults to CSV; JSON is a single parseable document containing projects and tasks.
+         */
+        format?: 'csv' | 'json';
+        /**
+         * How task and project descriptions are serialized. Stored descriptions are HTML; use markdown for a readable plain-text archive.
+         */
+        description_format?: 'html' | 'markdown';
+        /**
+         * Project ids to export. Repeat the parameter or pass a comma-separated list. When omitted, every project the authenticated principal can read is exported.
+         */
+        project_ids?: Array<number> | null;
+        /**
+         * Inclusive task creation lower bound. Accepts RFC 3339, YYYY-MM-DD or common date-time layouts in UTC.
+         */
+        created_from?: string;
+        /**
+         * Inclusive task creation upper bound. A date-only value covers the whole UTC day.
+         */
+        created_to?: string;
+        /**
+         * Inclusive due-date lower bound in UTC. Tasks without a due date are excluded when either due range bound is set.
+         */
+        due_from?: string;
+        /**
+         * Inclusive due-date upper bound in UTC. A date-only value covers the whole UTC day.
+         */
+        due_to?: string;
+    };
+    url: '/tasks/export';
+};
+
+export type TasksExportErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TasksExportError = TasksExportErrors[keyof TasksExportErrors];
+
+export type TasksExportResponses = {
+    /**
+     * A streaming task archive. CSV includes a UTF-8 BOM and quoted RFC 4180 rows; JSON is one object with projects and tasks arrays.
+     */
+    200: Blob | File;
+};
+
+export type TasksExportResponse = TasksExportResponses[keyof TasksExportResponses];
 
 export type TaskTimeEntriesListData = {
     body?: never;

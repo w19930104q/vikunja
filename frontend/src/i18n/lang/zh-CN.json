@@ -255,6 +255,24 @@
 			"text": "选择一个已存在的命名空间以容纳该列表的副本",
 			"success": "项目已成功复制."
 		},
+		"export": {
+			"menu": "导出任务（CSV/JSON）",
+			"title": "导出项目任务",
+			"description": "下载此项目任务的一致归档，用于审计或存档。导出采用流式传输，并使用同一个数据库快照。",
+			"fields": "包含任务标题、描述、标签、截止日期、进度、所属项目/列表、看板列和创建人。",
+			"format": "文件格式",
+			"csv": "CSV（可直接用表格软件打开）",
+			"json": "JSON（供程序解析和归档）",
+			"descriptionFormat": "描述格式",
+			"descriptionHtml": "存储的 HTML",
+			"descriptionMarkdown": "Markdown",
+			"createdFrom": "创建开始日期",
+			"createdTo": "创建结束日期",
+			"rangeInvalid": "开始日期不能晚于结束日期。",
+			"consistency": "导出过程中新创建的任务会由同一个快照统一决定包含或排除，文件不会出现导出到一半的状态。",
+			"download": "下载导出文件",
+			"success": "已下载 {filename}"
+		},
 		"edit": {
 			"header": "编辑此项目",
 			"title": "编辑 \"{project}\"",

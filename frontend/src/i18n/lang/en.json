@@ -498,6 +498,24 @@
       "shares": "Copy shares (users, teams and link shares) to the duplicate",
       "success": "The project was successfully duplicated."
     },
+    "export": {
+      "menu": "Export tasks (CSV/JSON)",
+      "title": "Export project tasks",
+      "description": "Download a consistent archive of this project's tasks for audit or archival. The export is streamed and uses one database snapshot.",
+      "fields": "Includes title, description, labels, due date, progress, project/list, buckets and creator.",
+      "format": "File format",
+      "csv": "CSV for spreadsheet software",
+      "json": "JSON for programs and archives",
+      "descriptionFormat": "Description format",
+      "descriptionHtml": "Stored HTML",
+      "descriptionMarkdown": "Markdown",
+      "createdFrom": "Created from",
+      "createdTo": "Created through",
+      "rangeInvalid": "The start date must be on or before the end date.",
+      "consistency": "Tasks created while the export is running are included or excluded from the same snapshot, so the file never contains a half-finished view.",
+      "download": "Download export",
+      "success": "Downloaded {filename}"
+    },
     "edit": {
       "header": "Edit This Project",
       "title": "Edit \"{project}\"",

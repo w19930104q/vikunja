@@ -317,6 +317,15 @@ const router = createRouter({
 			},
 		},
 		{
+			path: '/projects/:projectId(\\d+)/settings/export',
+			name: 'project.settings.export',
+			component: () => import('@/views/project/settings/ProjectSettingsExport.vue'),
+			meta: {
+				showAsModal: true,
+			},
+			props: route => ({ projectId: Number(route.params.projectId as string) }),
+		},
+		{
 			path: '/projects/:projectId/settings/share',
 			name: 'project.settings.share',
 			component: () => import('@/views/project/settings/ProjectSettingsShare.vue'),

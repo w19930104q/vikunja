@@ -44,6 +44,12 @@
 
 		<template v-else-if="project.is_archived">
 			<DropdownItem
+				:to="{ name: 'project.settings.export', params: { projectId: project.id } }"
+				icon="download"
+			>
+				{{ $t('project.export.menu') }}
+			</DropdownItem>
+			<DropdownItem
 				:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
 				icon="archive"
 			>
@@ -81,6 +87,12 @@
 				icon="paste"
 			>
 				{{ $t('menu.duplicate') }}
+			</DropdownItem>
+			<DropdownItem
+				:to="{ name: 'project.settings.export', params: { projectId: project.id } }"
+				icon="download"
+			>
+				{{ $t('project.export.menu') }}
 			</DropdownItem>
 			<DropdownItem
 				v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
