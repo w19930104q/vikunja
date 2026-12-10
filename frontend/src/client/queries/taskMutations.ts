@@ -418,6 +418,22 @@ export function moveTaskMutationOptions() {
 					buckets: moveTaskToBucket(current.buckets, data.task ?? task, target).map(normalizeBucket),
 				} : current,
 			)
+			if (data.bucket) {
+				client.setQueriesData<BoardData>(
+					{queryKey: kanbanKeys.view(project, view)},
+					current => current ? {
+						...current,
+						buckets: current.buckets.map(item => item.id === data.bucket!.id
+							? normalizeBucket({
+								...item,
+								...data.bucket,
+								tasks: item.tasks,
+								count: item.count,
+							})
+							: item),
+					} : current,
+				)
+			}
 			const id = data.task?.id ?? task.id
 			if (id !== undefined) reconcileTaskBuckets(client, {project, view, bucket: target, task: id})
 		},

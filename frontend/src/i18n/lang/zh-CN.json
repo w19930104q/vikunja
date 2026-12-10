@@ -341,6 +341,16 @@
 		"kanban": {
 			"title": "看板",
 			"limit": "限制: {limit}",
+			"wipLimit": "进行中上限：{limit}",
+			"wipLimitSavedSuccess": "进行中任务上限已保存。",
+			"wipLimitReached": "该列已达到进行中任务上限。请移出任务、提高上限，或请管理员豁免某个任务。",
+			"wipLimitReachedShort": "已达 WIP 上限",
+			"wipExempt": "豁免 WIP 上限",
+			"wipExemptRevoke": "取消 WIP 豁免",
+			"wipExemptionGranted": "已豁免该任务的列 WIP 上限。",
+			"wipExemptionRevoked": "已取消该任务的 WIP 豁免。",
+			"wipExemptCount": "{count} 个任务已豁免 WIP 上限",
+			"totalLimit": "任务总数上限：{limit}",
 			"doneBucket": "已完成的桶数",
 			"doneBucketHint": "移入此存储桶的所有任务将自动标记为已完成。",
 			"doneBucketHintExtended": "所有移入已完成存储桶的任务都将自动标记为已完成。 从其他位置标记为已完成的任务也将被移动。",
@@ -361,7 +371,9 @@
 			"bucketTitleSavedSuccess": "存储桶标题已保存。",
 			"bucketLimitSavedSuccess": "存储桶限制已保存。",
 			"collapse": "折叠此存储桶",
-			"bucketLimitReached": "您已经达到数量上限，请删除任务或者提高上限然后再添加任务。"
+			"bucketLimitReached": "您已经达到数量上限，请删除任务或者提高上限然后再添加任务。",
+			"bucketLimitReachedShort": "已达上限",
+			"bucketOptions": "列选项"
 		},
 		"pseudo": {
 			"favorites": {
@@ -1143,6 +1155,8 @@
 		"10003": "无法删除项目中的最后一个存储桶。",
 		"10004": "无法将任务添加到此存储桶，因为已超过此存储桶可容纳的任务限制。",
 		"10005": "每个项目只能有一个已完成的桶。",
+		"10008": "该列已达到 {limit} 个进行中任务的上限。请移出任务、提高上限，或请管理员豁免该任务。",
+		"10009": "该任务不在此列中，因此无法修改其 WIP 豁免。",
 		"11001": "已保存筛选器不存在。",
 		"11002": "已保存的筛选器不适用于链接共享。",
 		"12001": "订阅实体类型无效。",

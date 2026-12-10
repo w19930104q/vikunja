@@ -175,6 +175,52 @@ test.describe('Project View Kanban', () => {
 		await expect(page.locator('.kanban .bucket .bucket-header span.limit').first()).toContainText('/3')
 	})
 
+	test('Enforces WIP limits and lets an admin exempt a task', async ({authenticatedPage: page}) => {
+		const [firstTask] = await createTaskWithBuckets(buckets, 1)
+		const [secondTask] = await TaskFactory.create(1, {project_id: 1}, false)
+		await TaskBucketFactory.create(1, {
+			task_id: secondTask.id,
+			bucket_id: buckets[1].id,
+			project_view_id: 4,
+		}, false)
+
+		await page.goto('/projects/1/4')
+
+		const firstColumn = page.locator('.kanban .bucket').filter({hasText: buckets[0].title})
+		const secondColumn = page.locator('.kanban .bucket').filter({hasText: buckets[1].title})
+		const firstTasks = firstColumn.locator('.tasks')
+		const secondTasks = secondColumn.locator('.tasks')
+		const secondCard = secondTasks.locator('.task').filter({hasText: secondTask.title})
+
+		const firstDropdown = firstColumn.locator('.bucket-header .dropdown.options')
+		await firstDropdown.locator('.dropdown-trigger').click()
+		await firstDropdown.locator('.dropdown-menu .dropdown-item')
+			.filter({hasText: 'In-progress limit: Not Set'})
+			.click()
+		await firstDropdown.locator('.dropdown-menu .field input.input').fill('1')
+		await firstDropdown.locator('.dropdown-menu .field .control .button').click()
+
+		await expect(firstColumn.locator('span.limit')).toContainText('1/1')
+
+		await secondCard.dragTo(firstTasks)
+		await expect(firstTasks).toContainText(firstTask.title)
+		await expect(firstTasks).not.toContainText(secondTask.title)
+		await expect(secondTasks).toContainText(secondTask.title)
+
+		const firstCard = firstTasks.locator('.task').filter({hasText: firstTask.title})
+		await firstCard.locator('.wip-exemption-button').click()
+		await expect(firstColumn.locator('span.limit')).toContainText('0/1')
+		await expect(firstColumn.locator('.wip-exempt-badge')).toContainText('1')
+
+		await secondCard.dragTo(firstTasks)
+		await expect(firstTasks).toContainText(secondTask.title)
+
+		await page.reload()
+		await expect(firstColumn.locator('.tasks')).toContainText(secondTask.title)
+		await expect(firstColumn.locator('span.limit')).toContainText('1/1')
+		await expect(firstColumn.locator('.wip-exempt-badge')).toContainText('1')
+	})
+
 	test('Can rename a bucket', async ({authenticatedPage: page}) => {
 		await page.goto('/projects/1/4')
 

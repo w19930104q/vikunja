@@ -422,7 +422,7 @@ func initSqliteEngine() (engine *xorm.Engine, err error) {
 			return nil, fmt.Errorf("could not create temp directory for ephemeral database: %w", mkErr)
 		}
 		dbPath := filepath.Join(tmpDir, "vikunja.db")
-		engine, err = xorm.NewEngine("sqlite3", dbPath+"?_busy_timeout=5000&_journal_mode=WAL")
+		engine, err = xorm.NewEngine("sqlite3", dbPath+"?_busy_timeout=5000&_journal_mode=WAL&_txlock=immediate")
 		if err != nil {
 			return
 		}
@@ -456,7 +456,7 @@ func initSqliteEngine() (engine *xorm.Engine, err error) {
 	// WAL mode allows concurrent readers alongside a single writer without
 	// blocking each other. busy_timeout makes concurrent writers wait (up to
 	// 5 s) instead of failing immediately with SQLITE_BUSY.
-	engine, err = xorm.NewEngine("sqlite3", path+"?_busy_timeout=5000&_journal_mode=WAL")
+	engine, err = xorm.NewEngine("sqlite3", path+"?_busy_timeout=5000&_journal_mode=WAL&_txlock=immediate")
 	return
 }
 

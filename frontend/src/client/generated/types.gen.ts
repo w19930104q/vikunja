@@ -468,6 +468,18 @@ export type Bucket = {
     tasks?: Array<Task> | null;
     title?: string;
     updated?: string;
+    /**
+     * The current number of unfinished tasks counted against wip_limit, excluding admin-exempt tasks.
+     */
+    readonly wip_count?: number;
+    /**
+     * IDs of tasks in this column covered by an admin WIP exemption.
+     */
+    readonly wip_exempt_task_ids?: Array<number> | null;
+    /**
+     * Maximum number of unfinished tasks allowed in the column. Zero means unlimited.
+     */
+    wip_limit?: number;
 };
 
 export type BucketsWithTasksBodyBody = {
@@ -2585,6 +2597,14 @@ export type TaskBucket = {
      * The id of the task to place in the bucket.
      */
     task_id?: number;
+    /**
+     * Whether an administrator exempted this task from the column's WIP limit.
+     */
+    readonly wip_exempt?: boolean;
+    /**
+     * When the current WIP exemption was granted.
+     */
+    readonly wip_exempted_at?: string;
 };
 
 export type TaskCollection = {
@@ -4378,6 +4398,10 @@ export type BucketWritable = {
     tasks?: Array<TaskWritable> | null;
     title?: string;
     updated?: string;
+    /**
+     * Maximum number of unfinished tasks allowed in the column. Zero means unlimited.
+     */
+    wip_limit?: number;
 };
 
 export type BucketsWithTasksBodyBodyWritable = {
@@ -9645,6 +9669,40 @@ export type BucketsUpdateResponses = {
 };
 
 export type BucketsUpdateResponse = BucketsUpdateResponses[keyof BucketsUpdateResponses];
+
+export type BucketWipExemptionUpdateBody = {
+    exempt?: boolean;
+};
+
+export type BucketWipExemptionUpdateData = {
+    body: BucketWipExemptionUpdateBody;
+    path: {
+        project: number;
+        view: number;
+        bucket: number;
+        task: number;
+    };
+    query?: never;
+    url: '/projects/{project}/views/{view}/buckets/{bucket}/tasks/{task}/wip-exemption';
+};
+
+export type BucketWipExemptionUpdateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type BucketWipExemptionUpdateError = BucketWipExemptionUpdateErrors[keyof BucketWipExemptionUpdateErrors];
+
+export type BucketWipExemptionUpdateResponses = {
+    /**
+     * OK
+     */
+    200: Bucket;
+};
+
+export type BucketWipExemptionUpdateResponse = BucketWipExemptionUpdateResponses[keyof BucketWipExemptionUpdateResponses];
 
 export type TaskBucketUpdateData = {
     body: TaskBucketWritable;

@@ -7,6 +7,7 @@ import {
 	deleteBucketMutationOptions,
 	loadBucketPageMutationOptions,
 	updateBucketMutationOptions,
+	setBucketWIPExemptionMutationOptions,
 } from './kanbanMutations'
 
 const sdk = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ const sdk = vi.hoisted(() => ({
 	bucketsDelete: vi.fn(),
 	bucketsUpdate: vi.fn(),
 	projectViewTasksList: vi.fn(),
+	bucketWipExemptionUpdate: vi.fn(),
 }))
 vi.mock('@/client/generated', () => sdk)
 vi.mock('@/message', () => ({error: vi.fn(), success: vi.fn()}))
@@ -100,15 +102,74 @@ describe('board mutations', () => {
 	it('sends limit and position along with a renamed bucket, because the PUT would reset them', async () => {
 		const client = new QueryClient()
 		client.setQueryData(kanbanKeys.board(1, 2), {
-			buckets: [{id: 3, title: 'old', count: 1, tasks: [{id: 1}]}],
+			buckets: [{
+				id: 3,
+				title: 'old',
+				count: 1,
+				limit: 4,
+				wip_limit: 0,
+				wip_count: 0,
+				wip_exempt_task_ids: [],
+				tasks: [{id: 1}],
+			}],
 		})
 		sdk.bucketsUpdate.mockResolvedValue({data: {id: 3, title: 'new', count: 0, tasks: null}})
 		await client.getMutationCache()
 			.build(client, updateBucketMutationOptions())
-			.execute({project: 1, view: 2, bucket: {id: 3, title: 'new', limit: 5, position: 100}})
+			.execute({
+				project: 1,
+				view: 2,
+				bucket: {id: 3, title: 'new', limit: 5, wip_limit: 2, position: 100},
+			})
 		expect(sdk.bucketsUpdate).toHaveBeenCalledWith({
 			path: {project: 1, view: 2, bucket: 3},
-			body: {title: 'new', limit: 5, position: 100},
+			body: {title: 'new', limit: 5, wip_limit: 2, position: 100},
+		})
+	})
+
+	it('patches WIP exemption state optimistically and uses the server response', async () => {
+		const client = new QueryClient()
+		const key = kanbanKeys.view(1, 2)
+		client.setQueryData(key, {
+			buckets: [{
+				id: 3,
+				title: 'Doing',
+				count: 1,
+				limit: 0,
+				wip_limit: 1,
+				wip_count: 1,
+				wip_exempt_task_ids: [],
+				tasks: [{id: 9, done: false}],
+			}],
+		})
+		sdk.bucketWipExemptionUpdate.mockResolvedValue({
+			data: {
+				id: 3,
+				wip_limit: 1,
+				wip_count: 0,
+				wip_exempt_task_ids: [9],
+			},
+		})
+
+		await client.getMutationCache()
+			.build(client, setBucketWIPExemptionMutationOptions())
+			.execute({
+				project: 1,
+				view: 2,
+				bucket: 3,
+				taskId: 9,
+				exempt: true,
+				taskDone: false,
+			})
+
+		const board = client.getQueryData<BoardData>(key)!
+		expect(board.buckets[0]).toMatchObject({
+			wip_count: 0,
+			wip_exempt_task_ids: [9],
+		})
+		expect(sdk.bucketWipExemptionUpdate).toHaveBeenCalledWith({
+			path: {project: 1, view: 2, bucket: 3, task: 9},
+			body: {exempt: true},
 		})
 	})
 })

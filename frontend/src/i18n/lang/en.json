@@ -619,7 +619,15 @@
     },
     "kanban": {
       "title": "Kanban",
-      "limit": "Limit: {limit}",
+      "wipLimit": "In-progress limit: {limit}",
+      "wipLimitSavedSuccess": "The in-progress limit has been saved successfully.",
+      "wipLimitReached": "This column has reached its in-progress task limit. Move a task out, increase the limit, or ask an admin to exempt a task.",
+      "wipLimitReachedShort": "WIP limit reached",
+      "wipExempt": "Exempt from WIP limit",
+      "wipExemptRevoke": "Remove WIP exemption",
+      "wipExemptionGranted": "The task has been exempted from this column's WIP limit.",
+      "wipExemptionRevoked": "The WIP exemption has been removed.",
+      "wipExemptCount": "{count} task(s) exempt from the WIP limit",
       "doneBucket": "Done bucket",
       "doneBucketHint": "All tasks moved into this bucket will automatically marked as done.",
       "doneBucketHintExtended": "All tasks moved into the done bucket will be marked as done automatically. All tasks marked as done from elsewhere will be moved as well.",
@@ -642,7 +650,8 @@
       "collapse": "Collapse this bucket",
       "bucketLimitReached": "You have reached the bucket limit. Remove tasks or increase the limit to add new tasks.",
       "bucketLimitReachedShort": "Limit reached",
-      "bucketOptions": "Bucket options"
+      "bucketOptions": "Bucket options",
+      "totalLimit": "Total task limit: {limit}"
     },
     "pseudo": {
       "favorites": {
@@ -1743,6 +1752,8 @@
     "10004": "You cannot add the task to this bucket as it already exceeded the limit of tasks it can hold.",
     "10005": "There can be only one done bucket per project.",
     "10007": "A project view can have at most 100 buckets.",
+    "10008": "This column has reached its limit of {limit} in-progress tasks. Move a task out, increase the limit, or ask an admin to exempt this task.",
+    "10009": "The task is not in this column, so its WIP exemption cannot be changed.",
     "11001": "The saved filter does not exist.",
     "11002": "Saved filters are not available for link shares.",
     "12001": "The subscription entity type is invalid.",

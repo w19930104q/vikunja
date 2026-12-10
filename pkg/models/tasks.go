@@ -1164,6 +1164,32 @@ func resolveProvidedBuckets(s *xorm.Session, a web.Auth, projectID int64, tasks 
 			}
 			return nil, err
 		}
+
+		activeMembers := make([]int, 0, len(members))
+		for _, memberIndex := range members {
+			if !tasks[memberIndex].Done {
+				activeMembers = append(activeMembers, memberIndex)
+			}
+		}
+		if bucket.WIPLimit > 0 && len(activeMembers) > 0 {
+			currentWIP, wipErr := countEffectiveWIPTasks(s, bucketID)
+			if wipErr != nil {
+				return nil, wipErr
+			}
+			if currentWIP+int64(len(activeMembers)) > bucket.WIPLimit {
+				available := max(min(int(bucket.WIPLimit-currentWIP), len(activeMembers)-1), 0)
+				overflowingIndex := activeMembers[available]
+				wipLimitErr := ErrBucketWIPLimitExceeded{
+					BucketID: bucketID,
+					Limit:    bucket.WIPLimit,
+					TaskID:   tasks[overflowingIndex].ID,
+				}
+				return nil, ErrInvalidTaskInBulkCreation{
+					Index: overflowingIndex,
+					Err:   wipLimitErr,
+				}
+			}
+		}
 		buckets[bucketID] = bucket
 	}
 

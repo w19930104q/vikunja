@@ -120,6 +120,18 @@
 					:task="task"
 					class="checklist"
 				/>
+				<button
+					v-if="canExempt && !task.done"
+					type="button"
+					class="wip-exemption-button"
+					:class="{'is-exempt': wipExempt}"
+					:aria-pressed="wipExempt"
+					:aria-label="wipExempt ? $t('project.kanban.wipExemptRevoke') : $t('project.kanban.wipExempt')"
+					:title="wipExempt ? $t('project.kanban.wipExemptRevoke') : $t('project.kanban.wipExempt')"
+					@click.stop="$emit('toggleWipExemption')"
+				>
+					<Icon icon="shield-halved" />
+				</button>
 				<span
 					v-if="showUpdated"
 					v-tooltip="{content: updatedTooltip, popperClass: 'is-multiline'}"
@@ -173,10 +185,14 @@ import {useAuthStore} from '@/stores/auth'
 const props = defineProps<{
 	task: TaskResponse,
 	projectId: number,
+	bucketId?: number,
+	wipExempt?: boolean,
+	canExempt?: boolean,
 }>()
 
 const emit = defineEmits<{
 	'taskCompletedRecurring': [task: ITask]
+	'toggleWipExemption': []
 }>()
 
 const router = useRouter()
@@ -427,6 +443,34 @@ $task-background: var(--white);
 				block-size: 1rem;
 				padding: 0 .25rem;
 				margin-block-start: 0;
+			}
+		}
+
+		.wip-exemption-button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			inline-size: 1.5rem;
+			block-size: 1.5rem;
+			padding: 0;
+			border: 0;
+			border-radius: $radius;
+			background: var(--grey-100);
+			color: var(--grey-500);
+			cursor: pointer;
+
+			.icon {
+				padding: 0;
+				block-size: 0.9rem;
+			}
+
+			&:hover {
+				color: var(--link);
+			}
+
+			&.is-exempt {
+				background: color-mix(in srgb, var(--success) 15%, var(--grey-100));
+				color: var(--success);
 			}
 		}
 	}

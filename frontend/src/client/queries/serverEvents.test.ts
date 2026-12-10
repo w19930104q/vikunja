@@ -358,3 +358,53 @@ it('refreshes task details and marks board membership stale after reconnecting',
 	expect(client.getQueryState(boardKey)?.isInvalidated).toBe(true)
 	expect(client.getQueryState(taskKeys.detail(1))?.isInvalidated).toBe(true)
 })
+
+it('patches the matching kanban board when a bucket WIP state changes', async () => {
+	const client = new QueryClient()
+	const boardKey = kanbanKeys.view(1, 2)
+	client.setQueryData(boardKey, {
+		buckets: [{
+			id: 3,
+			title: 'Doing',
+			count: 1,
+			limit: 0,
+			wip_limit: 1,
+			wip_count: 1,
+			wip_exempt_task_ids: [],
+			tasks: [],
+		}],
+	})
+
+	const event = parseServerCacheEvent('kanban.bucket.updated', {
+		project_id: 1,
+		view_id: 2,
+		bucket: {
+			id: 3,
+			project_view_id: 2,
+			wip_limit: 2,
+			wip_count: 0,
+			wip_exempt_task_ids: [9],
+		},
+	}, 7)!
+
+	expect(event).toEqual({
+		kind: 'kanban-bucket-updated',
+		projectId: 1,
+		viewId: 2,
+		bucket: {
+			id: 3,
+			project_view_id: 2,
+			wip_limit: 2,
+			wip_count: 0,
+			wip_exempt_task_ids: [9],
+		},
+	})
+
+	await client.getMutationCache().build(client, serverCacheEventMutationOptions()).execute(event)
+	const board = client.getQueryData<{buckets: Array<Record<string, unknown>>}>(boardKey)!
+	expect(board.buckets[0]).toMatchObject({
+		wip_limit: 2,
+		wip_count: 0,
+		wip_exempt_task_ids: [9],
+	})
+})

@@ -139,6 +139,36 @@ func (l *SessionsRevokedListener) Handle(msg *message.Message) error {
 	return nil
 }
 
+// BucketUpdatedListener broadcasts kanban configuration and WIP state changes
+// to all online clients. The payload is the updated bucket, so a client only
+// patches boards it currently has cached and ignores unrelated projects.
+type BucketUpdatedListener struct{}
+
+// Name defines the name for the BucketUpdatedListener listener.
+func (l *BucketUpdatedListener) Name() string {
+	return "websocket.bucket.updated.push"
+}
+
+// Handle forwards a bucket update event to subscribed WebSocket connections.
+func (l *BucketUpdatedListener) Handle(msg *message.Message) error {
+	var event models.BucketUpdatedEvent
+	if err := json.Unmarshal(msg.Payload, &event); err != nil {
+		return err
+	}
+	if event.Bucket == nil {
+		return nil
+	}
+
+	hub := GetHub()
+	if hub == nil {
+		log.Warningf("WebSocket: hub not initialized, skipping bucket update push")
+		return nil
+	}
+
+	hub.PublishAll((&models.BucketUpdatedEvent{}).Name(), event)
+	return nil
+}
+
 // RegisterListeners registers WebSocket event listeners.
 func RegisterListeners() {
 	events.RegisterListener(
@@ -149,4 +179,5 @@ func RegisterListeners() {
 	events.RegisterListener((&models.TimeEntryUpdatedEvent{}).Name(), &TimeEntryListener{wsEvent: "timer.updated"})
 	events.RegisterListener((&models.TimeEntryDeletedEvent{}).Name(), &TimeEntryListener{wsEvent: "timer.deleted"})
 	events.RegisterListener((&models.SessionsRevokedEvent{}).Name(), &SessionsRevokedListener{})
+	events.RegisterListener((&models.BucketUpdatedEvent{}).Name(), &BucketUpdatedListener{})
 }

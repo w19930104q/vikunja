@@ -21,6 +21,9 @@ export type BucketResponse = Omit<Bucket,
 	count: number
 	limit: number
 	position: number
+	wip_limit: number
+	wip_count: number
+	wip_exempt_task_ids: number[]
 	tasks: TaskResponse[]
 }
 
@@ -38,7 +41,48 @@ export function normalizeBucket(bucket: Bucket): BucketResponse {
 		count: bucket.count ?? 0,
 		limit: bucket.limit ?? 0,
 		position: bucket.position ?? 0,
+		wip_limit: bucket.wip_limit ?? 0,
+		wip_count: bucket.wip_count ?? 0,
+		wip_exempt_task_ids: bucket.wip_exempt_task_ids ?? [],
 		tasks: (bucket.tasks ?? []).map(normalizeTask),
+	}
+}
+
+export function isBucketWIPFull(bucket: BucketResponse): boolean {
+	return bucket.wip_limit > 0 && bucket.wip_count >= bucket.wip_limit
+}
+
+export function isBucketAtCapacity(bucket: BucketResponse): boolean {
+	return (bucket.limit > 0 && bucket.count >= bucket.limit) || isBucketWIPFull(bucket)
+}
+
+export function withBucketWIPExemption(
+	board: BoardData,
+	bucketId: number,
+	taskId: number,
+	exempt: boolean,
+	taskDone: boolean,
+): BoardData {
+	return {
+		...board,
+		buckets: board.buckets.map(bucket => {
+			if (bucket.id !== bucketId) return bucket
+
+			const exemptTaskIDs = new Set(bucket.wip_exempt_task_ids)
+			if (exempt) exemptTaskIDs.add(taskId)
+			else exemptTaskIDs.delete(taskId)
+
+			let wipCount = bucket.wip_count
+			if (!taskDone) {
+				wipCount = Math.max(0, wipCount + (exempt ? -1 : 1))
+			}
+
+			return {
+				...bucket,
+				wip_count: wipCount,
+				wip_exempt_task_ids: [...exemptTaskIDs],
+			}
+		}),
 	}
 }
 

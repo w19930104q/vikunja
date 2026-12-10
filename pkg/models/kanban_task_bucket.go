@@ -40,7 +40,14 @@ type TaskBucket struct {
 	// unique index.
 	ProjectViewID int64 `xorm:"bigint not null index unique(task_view)" json:"project_view_id" param:"view" doc:"The view the bucket belongs to. On /api/v2 this is taken from the URL; a value in the body is ignored."`
 	ProjectID     int64 `xorm:"-" json:"-" param:"project"`
-	Task          *Task `xorm:"-" json:"task" readOnly:"true" doc:"The task as it stands after the move, reflecting any done-state change."`
+	// WIPExempt marks this task placement as temporarily exempt from the
+	// target column's in-progress limit. Managed only by the admin exemption action.
+	WIPExempt bool `xorm:"not null default false" json:"wip_exempt,omitempty" readOnly:"true" doc:"Whether an administrator exempted this task from the column's WIP limit."`
+	// WIPExemptByID records the administrator who granted the current exemption.
+	WIPExemptByID int64 `xorm:"bigint null" json:"-"`
+	// WIPExemptedAt records when the current exemption was granted.
+	WIPExemptedAt *time.Time `xorm:"datetime null" json:"wip_exempted_at,omitempty" readOnly:"true" doc:"When the current WIP exemption was granted."`
+	Task          *Task      `xorm:"-" json:"task" readOnly:"true" doc:"The task as it stands after the move, reflecting any done-state change."`
 
 	web.Permissions `xorm:"-" json:"-"`
 	web.CRUDable    `xorm:"-" json:"-"`
@@ -80,15 +87,26 @@ func (b *TaskBucket) upsert(s *xorm.Session) (err error) {
 	// A native upsert moves the task in one atomic statement, without
 	// depending on the affected-row count (MySQL/MariaDB report 0 affected
 	// rows for an unchanged value).
-	onConflict := "ON CONFLICT (task_id, project_view_id) DO UPDATE SET bucket_id = excluded.bucket_id"
-	if db.Type() == schemas.MYSQL {
-		onConflict = "ON DUPLICATE KEY UPDATE bucket_id = VALUES(bucket_id)"
-	}
-
 	// Raw SQL bypasses xorm's bean-based table-name handling, so qualify the
 	// table ourselves to honor a configured postgres schema (database.schema).
 	table := s.Engine().TableName(b, true)
-	query := "INSERT INTO " + table + " (task_id, project_view_id, bucket_id) VALUES (?, ?, ?) " + onConflict
+	var onConflict string
+	if db.Type() == schemas.MYSQL {
+		onConflict = "ON DUPLICATE KEY UPDATE " +
+			"bucket_id = VALUES(bucket_id), " +
+			"wip_exempt = VALUES(wip_exempt), " +
+			"wip_exempt_by_id = VALUES(wip_exempt_by_id), " +
+			"wip_exempted_at = VALUES(wip_exempted_at)"
+	} else {
+		onConflict = "ON CONFLICT (task_id, project_view_id) DO UPDATE SET " +
+			"bucket_id = excluded.bucket_id, " +
+			"wip_exempt = excluded.wip_exempt, " +
+			"wip_exempt_by_id = excluded.wip_exempt_by_id, " +
+			"wip_exempted_at = excluded.wip_exempted_at"
+	}
+	query := "INSERT INTO " + table +
+		" (task_id, project_view_id, bucket_id, wip_exempt, wip_exempt_by_id, wip_exempted_at)" +
+		" VALUES (?, ?, ?, false, NULL, NULL) " + onConflict
 	_, err = s.Exec(query, b.TaskID, b.ProjectViewID, b.BucketID)
 	return
 }
@@ -177,6 +195,12 @@ func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
 		}
 	}
 
+	if updateBucket && b.BucketID != 0 && b.BucketID != oldTaskBucket.BucketID {
+		if err = enforceBucketWIPLimitForMove(s, task, b.BucketID); err != nil {
+			return err
+		}
+	}
+
 	if doneChanged {
 		if task.Done {
 			task.DoneAt = time.Now()
@@ -230,11 +254,42 @@ func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
 		if err != nil {
 			return
 		}
-		bucket.Count++
+
+		targetBucket, err := getBucketByID(s, b.BucketID)
+		if err != nil {
+			return err
+		}
+		targetBucket.ProjectID = view.ProjectID
+		if targetBucket.ID == bucket.ID {
+			targetBucket.Count = bucket.Count + 1
+		} else {
+			targetBucket.Count, err = countTasksInBucket(s, a, targetBucket, view)
+			if err != nil {
+				return err
+			}
+		}
+		if err = populateBucketsWIPState(s, view.ID, []*Bucket{targetBucket}); err != nil {
+			return err
+		}
+		b.Bucket = targetBucket
+		dispatchBucketUpdatedOnCommit(s, a, targetBucket)
+
+		if oldTaskBucket.BucketID != 0 && oldTaskBucket.BucketID != targetBucket.ID {
+			sourceBucket, sourceErr := getBucketByID(s, oldTaskBucket.BucketID)
+			if sourceErr != nil {
+				return sourceErr
+			}
+			sourceBucket.ProjectID = view.ProjectID
+			if sourceErr = populateBucketsWIPState(s, view.ID, []*Bucket{sourceBucket}); sourceErr != nil {
+				return sourceErr
+			}
+			dispatchBucketUpdatedOnCommit(s, a, sourceBucket)
+		}
+	} else {
+		b.Bucket = bucket
 	}
 
 	b.Task = task
-	b.Bucket = bucket
 
 	return
 }

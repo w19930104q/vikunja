@@ -148,7 +148,17 @@ describe('task queries', () => {
 	it('defaults the fields board consumers rely on', async () => {
 		sdk.projectViewBucketsTasksList.mockResolvedValue({data: {items: [{id: 4}]}})
 		const board = await new QueryClient().fetchQuery(kanbanQuery(1, 2))
-		expect(board.buckets[0]).toEqual({id: 4, title: '', count: 0, limit: 0, position: 0, tasks: []})
+		expect(board.buckets[0]).toEqual({
+			id: 4,
+			title: '',
+			count: 0,
+			limit: 0,
+			position: 0,
+			wip_limit: 0,
+			wip_count: 0,
+			wip_exempt_task_ids: [],
+			tasks: [],
+		})
 	})
 	it('lists buckets without their tasks under a key of its own', async () => {
 		sdk.bucketsList.mockResolvedValue({data: {items: [{id: 4, title: 'Backlog'}]}})

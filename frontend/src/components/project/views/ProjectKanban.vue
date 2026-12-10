@@ -65,28 +65,44 @@
 										{{ bucket.title }}
 									</h2>
 									<span
-										v-if="bucket.limit > 0 || alwaysShowBucketTaskCount"
-										v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
-										:class="{'is-max': isBucketFull(bucket)}"
+										v-if="bucket.wip_limit > 0 || bucket.limit > 0 || alwaysShowBucketTaskCount"
+										v-tooltip="bucketLimitTooltip(bucket)"
+										:class="{'is-max': isBucketAtCapacity(bucket)}"
 										class="limit"
 									>
 										<Icon
-											v-if="isBucketFull(bucket)"
+											v-if="isBucketAtCapacity(bucket)"
 											icon="exclamation-circle"
 											class="mie-1"
 										/>
-										{{ bucket.limit > 0 ? `${bucket.count}/${bucket.limit}` : bucket.count }}
+										<template v-if="bucket.wip_limit > 0">
+											{{ bucket.wip_count }}/{{ bucket.wip_limit }}
+										</template>
+										<template v-else>
+											{{ bucket.limit > 0 ? `${bucket.count}/${bucket.limit}` : bucket.count }}
+										</template>
 										<span
-											v-if="isBucketFull(bucket)"
+											v-if="bucket.wip_exempt_task_ids.length > 0"
+											class="wip-exempt-badge"
+											:title="$t('project.kanban.wipExemptCount', {count: bucket.wip_exempt_task_ids.length})"
+										>
+											<Icon
+												icon="shield-halved"
+												class="mie-1"
+											/>
+											{{ bucket.wip_exempt_task_ids.length }}
+										</span>
+										<span
+											v-if="isBucketAtCapacity(bucket)"
 											class="is-sr-only"
-										>{{ $t('project.kanban.bucketLimitReachedShort') }}</span>
+										>{{ capacityShortLabel(bucket) }}</span>
 									</span>
 									<Dropdown
 										v-if="canWrite && !collapsedBuckets[bucket.id]"
 										class="is-right options"
 										trigger-icon="ellipsis-v"
 										:trigger-label="$t('project.kanban.bucketOptions')"
-										@close="() => showSetLimitInput = false"
+										@close="closeBucketLimitEditors"
 									>
 										<div
 											v-if="showSetLimitInput"
@@ -116,12 +132,48 @@
 												/>
 											</div>
 										</div>
+										<div
+											v-else-if="showSetWipLimitInput"
+											class="field has-addons"
+										>
+											<div class="control">
+												<input
+													ref="bucketWipLimitInputRef"
+													v-focus.always
+													:value="bucket.wip_limit"
+													class="input"
+													type="number"
+													min="0"
+													@keyup.esc="() => showSetWipLimitInput = false"
+													@keyup.enter="() => {setBucketWipLimit(bucket.id, true); showSetWipLimitInput = false}"
+													@input="setBucketWipLimit(bucket.id)"
+												>
+											</div>
+											<div class="control">
+												<XButton
+													v-cy="'setBucketWipLimit'"
+													:aria-label="$t('misc.save')"
+													:disabled="bucket.wip_limit < 0"
+													:icon="['far', 'save']"
+													:shadow="false"
+													@click="() => {setBucketWipLimit(bucket.id, true); showSetWipLimitInput = false}"
+												/>
+											</div>
+										</div>
 										<DropdownItem
 											v-else
 											@click.stop="showSetLimitInput = true"
 										>
 											{{
-												$t('project.kanban.limit', {limit: bucket.limit > 0 ? bucket.limit : $t('misc.notSet')})
+												$t('project.kanban.totalLimit', {limit: bucket.limit > 0 ? bucket.limit : $t('misc.notSet')})
+											}}
+										</DropdownItem>
+										<DropdownItem
+											v-if="!showSetWipLimitInput"
+											@click.stop="openWipLimitEditor"
+										>
+											{{
+												$t('project.kanban.wipLimit', {limit: bucket.wip_limit > 0 ? bucket.wip_limit : $t('misc.notSet')})
 											}}
 										</DropdownItem>
 										<DropdownItem
@@ -209,12 +261,12 @@
 											</div>
 											<XButton
 												v-else
-												v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
+												v-tooltip="bucketLimitTooltip(bucket)"
 												class="is-fullwidth has-text-centered"
 												:shadow="false"
 												icon="plus"
 												variant="secondary"
-												:disabled="isBucketFull(bucket)"
+												:disabled="isBucketAtCapacity(bucket)"
 												@click="toggleShowNewTaskInput(bucket.id)"
 											>
 												{{
@@ -240,7 +292,11 @@
 												class="kanban-card"
 												:task="task"
 												:project-id="projectId"
+												:bucket-id="bucket.id"
+												:wip-exempt="bucket.wip_exempt_task_ids.includes(task.id)"
+												:can-exempt="isProjectAdmin && bucket.wip_limit > 0"
 												@taskCompletedRecurring="handleRecurringTaskCompletion"
+												@toggleWipExemption="toggleTaskWipExemption(bucket, task)"
 											/>
 										</li>
 									</template>
@@ -302,7 +358,14 @@
 
 <script setup lang="ts">
 import {useKanban} from '@/composables/useKanban'
-import {bucketHasMore, kanbanKeys, nextBucketPage, type BucketResponse} from '@/client/queries/kanban'
+import {
+	bucketHasMore,
+	isBucketAtCapacity,
+	isBucketWIPFull,
+	kanbanKeys,
+	nextBucketPage,
+	type BucketResponse,
+} from '@/client/queries/kanban'
 import {removeTaskFromBoard} from '@/client/queries/taskCache'
 import {useUpdateTaskPositionMutation, useMoveTaskMutation} from '@/client/queries/taskMutations'
 import {
@@ -310,6 +373,7 @@ import {
 	useDeleteBucketMutation,
 	useUpdateBucketMutation,
 	useLoadBucketPageMutation,
+	useSetBucketWIPExemptionMutation,
 } from '@/client/queries/kanbanMutations'
 import {computed, nextTick, ref, watch, toRef} from 'vue'
 import {useQuery, useQueryClient} from '@tanstack/vue-query'
@@ -325,6 +389,7 @@ import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useViewRouteQuery} from '@/composables/useViewRouteQuery'
 import {useAuthStore} from '@/stores/auth'
+import {error as showError} from '@/message'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FilterPopup from '@/components/project/partials/FilterPopup.vue'
@@ -390,6 +455,7 @@ const savedFilter = useQuery(computed(() => savedFilterQuery(getSavedFilterIdFro
 
 const taskContainerRefs = ref<{ [id: number]: HTMLElement }>({})
 const bucketLimitInputRef = ref<HTMLInputElement | null>(null)
+const bucketWipLimitInputRef = ref<HTMLInputElement | null>(null)
 
 const drag = ref(false)
 const dragBucket = ref(false)
@@ -408,6 +474,7 @@ const newTaskError = ref<{ [id: number]: boolean }>({})
 const newTaskInputFocused = ref(false)
 
 const showSetLimitInput = ref(false)
+const showSetWipLimitInput = ref(false)
 const collapsedBuckets = ref<CollapsedBuckets>({})
 const dragExpandedBuckets = ref(new Set<number>())
 
@@ -464,6 +531,7 @@ const canWrite = computed(() =>
 	project.value.max_permission > Permissions.READ &&
 	props.view.bucket_configuration_mode === 'manual',
 )
+const isProjectAdmin = computed(() => project.value?.max_permission === Permissions.ADMIN)
 const canCreateTasks = computed(() => canWrite.value && projectId.value > 0)
 
 const isTouchDevice = ref(false)
@@ -508,10 +576,16 @@ const deleteBucketMutation = useDeleteBucketMutation(t('project.kanban.deleteBuc
 const updateBucketMutation = useUpdateBucketMutation()
 const saveBucketTitleMutation = useUpdateBucketMutation(t('project.kanban.bucketTitleSavedSuccess'))
 const saveBucketLimitMutation = useUpdateBucketMutation(t('project.kanban.bucketLimitSavedSuccess'))
+const saveBucketWipLimitMutation = useUpdateBucketMutation(t('project.kanban.wipLimitSavedSuccess'))
+const wipExemptionMutation = useSetBucketWIPExemptionMutation(
+	(_bucket, input) => input.exempt
+		? t('project.kanban.wipExemptionGranted')
+		: t('project.kanban.wipExemptionRevoked'),
+)
 const bucketPageMutation = useLoadBucketPageMutation()
 const getBucketById = (id: number) => buckets.value.find(bucket => bucket.id === id)
 
-type BucketPatch = {id: number} & Partial<Pick<BucketResponse, 'title' | 'limit' | 'position'>>
+type BucketPatch = {id: number} & Partial<Pick<BucketResponse, 'title' | 'limit' | 'wip_limit' | 'position'>>
 
 // The update is a PUT: the fields the caller does not touch come from the cached bucket.
 function updateBucket(patch: BucketPatch, mutation = updateBucketMutation) {
@@ -630,6 +704,10 @@ async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent
 		const task = bucket.tasks[index]
 		const before = bucket.tasks[index - 1]
 		const after = bucket.tasks[index + 1]
+		if (bucket.id !== sourceBucket.value && !canAcceptTaskDrop(bucket)) {
+			showError(new Error(bucketLimitTooltip(bucket)))
+			return
+		}
 		if (bucket.id !== sourceBucket.value) {
 			const result = await moveMutation.mutateAsync({project, view, bucket: bucket.id, task})
 			if (result.bucket_id !== undefined && result.bucket_id !== bucket.id) return
@@ -680,7 +758,7 @@ async function addTaskToBucket(bucketId: number) {
 	scrollTaskContainerToTop(bucketId)
 
 	const bucket = getBucketById(bucketId)
-	if (bucket && isBucketFull(bucket)) {
+	if (bucket && isBucketAtCapacity(bucket)) {
 		toggleShowNewTaskInput(bucketId)
 	}
 }
@@ -813,6 +891,7 @@ async function saveBucketLimit(bucketId: number, limit: number) {
 }
 
 const setBucketLimitCancel = ref<ReturnType<typeof setTimeout> | null>(null)
+const setWipLimitCancel = ref<ReturnType<typeof setTimeout> | null>(null)
 
 async function setBucketLimit(bucketId: number, now: boolean = false) {
 	const limit = parseInt(bucketLimitInputRef.value?.value || '')
@@ -828,20 +907,94 @@ async function setBucketLimit(bucketId: number, now: boolean = false) {
 	setBucketLimitCancel.value = setTimeout(saveBucketLimit, 2500, bucketId, limit)
 }
 
+async function saveBucketWipLimit(bucketId: number, limit: number) {
+	if (!Number.isFinite(limit) || limit < 0) {
+		return
+	}
+
+	await updateBucket({
+		id: bucketId,
+		wip_limit: limit,
+	}, saveBucketWipLimitMutation)
+}
+
+async function setBucketWipLimit(bucketId: number, now: boolean = false) {
+	const limit = parseInt(bucketWipLimitInputRef.value?.value || '')
+
+	if (setWipLimitCancel.value !== null) {
+		clearTimeout(setWipLimitCancel.value)
+	}
+
+	if (now) {
+		return saveBucketWipLimit(bucketId, limit)
+	}
+
+	setWipLimitCancel.value = setTimeout(saveBucketWipLimit, 2500, bucketId, limit)
+}
+
+function closeBucketLimitEditors() {
+	showSetLimitInput.value = false
+	showSetWipLimitInput.value = false
+	if (setBucketLimitCancel.value !== null) {
+		clearTimeout(setBucketLimitCancel.value)
+		setBucketLimitCancel.value = null
+	}
+	if (setWipLimitCancel.value !== null) {
+		clearTimeout(setWipLimitCancel.value)
+		setWipLimitCancel.value = null
+	}
+}
+
+function openWipLimitEditor() {
+	showSetLimitInput.value = false
+	showSetWipLimitInput.value = true
+}
+
+async function toggleTaskWipExemption(bucket: BucketResponse, task: TaskResponse) {
+	const exempt = !bucket.wip_exempt_task_ids.includes(task.id)
+	try {
+		await wipExemptionMutation.mutateAsync({
+			project: projectId.value,
+			view: props.viewId,
+			bucket: bucket.id,
+			taskId: task.id,
+			exempt,
+			taskDone: task.done,
+		})
+	} catch { /* The mutation already shows the server error. */ }
+}
+
 function isBucketFull(bucket: BucketResponse) {
 	return bucket.limit > 0 && bucket.count >= bucket.limit
 }
 
-function shouldAcceptDrop(bucket: BucketResponse) {
+function bucketLimitTooltip(bucket: BucketResponse): string {
+	if (isBucketWIPFull(bucket)) {
+		return t('project.kanban.wipLimitReached')
+	}
+	if (isBucketFull(bucket)) {
+		return t('project.kanban.bucketLimitReached')
+	}
+	return ''
+}
+
+function capacityShortLabel(bucket: BucketResponse): string {
+	return isBucketWIPFull(bucket)
+		? t('project.kanban.wipLimitReachedShort')
+		: t('project.kanban.bucketLimitReachedShort')
+}
+
+function canAcceptTaskDrop(bucket: BucketResponse) {
 	return (
 		// When dragging from a bucket who has its limit reached, dragging should still be possible
 		bucket.id === sourceBucket.value ||
-		// If there is no limit set, dragging & dropping should always work
-		bucket.limit === 0 ||
-		// Disallow dropping to buckets which have their limit reached
-		bucket.count < bucket.limit
+		// Disallow drops when either the total column cap or WIP cap is full.
+		!isBucketAtCapacity(bucket)
 	)
 }
+
+// Template bindings keep the historical name used by the Sortable group config.
+const shouldAcceptDrop = canAcceptTaskDrop
 
 function dragstart(bucket: BucketResponse) {
 	drag.value = true
@@ -1091,6 +1244,15 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 
 			&.is-max {
 				color: var(--danger-text);
+			}
+
+			.wip-exempt-badge {
+				display: inline-flex;
+				align-items: center;
+				margin-inline-start: 0.35rem;
+				color: var(--success);
+				font-size: 0.75rem;
+				font-weight: normal;
 			}
 		}
 

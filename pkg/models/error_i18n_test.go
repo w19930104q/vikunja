@@ -96,6 +96,11 @@ func TestI18nParamsContract(t *testing.T) {
 			err:          &migration.ErrCSVTooManyLabels{Row: 1, MaxLabels: 1},
 			expectedCode: migration.ErrCodeCSVTooManyLabels,
 		},
+		{
+			name:         "ErrBucketWIPLimitExceeded",
+			err:          models.ErrBucketWIPLimitExceeded{Limit: 3},
+			expectedCode: models.ErrCodeBucketWIPLimitExceeded,
+		},
 	}
 
 	for _, tt := range tests {

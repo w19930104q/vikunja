@@ -64,6 +64,7 @@ import {
 	faRss,
 	faSearch,
 	faShareAlt,
+	faShieldHalved,
 	faSignOutAlt,
 	faSitemap,
 	faSort,
@@ -227,6 +228,7 @@ library.add(faCalendarCheck)
 library.add(faFaceLaugh)
 library.add(faExclamation)
 library.add(faArrowUpRightFromSquare)
+library.add(faShieldHalved)
 
 // overwriting the wrong types
 export default FontAwesomeIcon as unknown as FontAwesomeIconFixedTypes

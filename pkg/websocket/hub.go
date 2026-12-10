@@ -101,3 +101,29 @@ func (h *Hub) PublishForUser(userID int64, event string, data any) {
 		}
 	}
 }
+
+// PublishAll sends an event to every connected client subscribed to it.
+// Board configuration events carry identifiers and server-computed state;
+// clients ignore events for boards they do not have mounted.
+func (h *Hub) PublishAll(event string, data any) {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	msg := OutgoingMessage{
+		Event: event,
+		Data:  data,
+	}
+
+	for userID, conns := range h.connections {
+		for _, conn := range conns {
+			if !conn.IsSubscribed(event) {
+				continue
+			}
+			select {
+			case conn.send <- msg:
+			default:
+				log.Warningf("WebSocket: send buffer full for user %d, dropping message", userID)
+			}
+		}
+	}
+}

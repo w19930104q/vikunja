@@ -1,14 +1,28 @@
 import {useMutation} from '@tanstack/vue-query'
-import {bucketsCreate, bucketsUpdate, bucketsDelete, projectViewTasksList, type Bucket} from '@/client/generated'
+import {
+	bucketWipExemptionUpdate,
+	bucketsCreate,
+	bucketsUpdate,
+	bucketsDelete,
+	projectViewTasksList,
+	type Bucket,
+} from '@/client/generated'
 import {contextMutationOptions} from './contextMutation'
-import {BUCKET_TASK_PARAMS, bucketKeys, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
+import {
+	BUCKET_TASK_PARAMS,
+	bucketKeys,
+	kanbanKeys,
+	normalizeBucket,
+	withBucketWIPExemption,
+	type BoardData,
+} from './kanban'
 import {normalizeTask, type TaskFilterParams} from './tasks'
 import {invalidateTaskMembership} from './taskCache'
 import {projectKeys} from './projects'
 
 type BucketDraft = Required<Pick<Bucket, 'title'>>
 // The update is a PUT, so a partial body would reset limit and position.
-type BucketUpdate = Required<Pick<Bucket, 'id' | 'title' | 'limit' | 'position'>>
+type BucketUpdate = Required<Pick<Bucket, 'id' | 'title' | 'limit' | 'wip_limit' | 'position'>>
 
 export function createBucketMutationOptions() {
 	return contextMutationOptions({
@@ -33,7 +47,12 @@ export function updateBucketMutationOptions(successMessage?: string) {
 		mutationFn: async ({project, view, bucket}: {project: number, view: number, bucket: BucketUpdate}) =>
 			(await bucketsUpdate({
 				path: {project, view, bucket: bucket.id},
-				body: {title: bucket.title, limit: bucket.limit, position: bucket.position},
+				body: {
+					title: bucket.title,
+					limit: bucket.limit,
+					wip_limit: bucket.wip_limit,
+					position: bucket.position,
+				},
 			})).data,
 		optimistic: {
 			queryKeys: ({project, view}) => [kanbanKeys.view(project, view)],
@@ -131,6 +150,76 @@ export function useCreateBucketMutation() {
 }
 export function useUpdateBucketMutation(successMessage?: string) {
 	return useMutation(updateBucketMutationOptions(successMessage))
+}
+
+export type SetBucketWIPExemptionInput = {
+	project: number
+	view: number
+	bucket: number
+	taskId: number
+	exempt: boolean
+	taskDone: boolean
+}
+
+export function setBucketWIPExemptionMutationOptions(
+	successMessage?: (bucket: Bucket, input: SetBucketWIPExemptionInput) => string | undefined,
+) {
+	return contextMutationOptions({
+		mutationFn: async (input: SetBucketWIPExemptionInput) =>
+			(await bucketWipExemptionUpdate({
+				path: {
+					project: input.project,
+					view: input.view,
+					bucket: input.bucket,
+					task: input.taskId,
+				},
+				body: {exempt: input.exempt},
+			})).data,
+		optimistic: {
+			queryKeys: ({project, view}) => [kanbanKeys.view(project, view)],
+			update: (input, client) => client.setQueriesData<BoardData>(
+				{queryKey: kanbanKeys.view(input.project, input.view)},
+				current => current
+					? withBucketWIPExemption(
+						current,
+						input.bucket,
+						input.taskId,
+						input.exempt,
+						input.taskDone,
+					)
+					: current,
+			),
+		},
+		onSuccess: (bucket, input, client) => {
+			client.setQueriesData<BoardData>(
+				{queryKey: kanbanKeys.view(input.project, input.view)},
+				current => current ? {
+					...current,
+					buckets: current.buckets.map(item => item.id === bucket.id
+						? normalizeBucket({
+							...item,
+							...bucket,
+							tasks: item.tasks,
+							count: item.count,
+						})
+						: item),
+				} : current,
+			)
+			client.setQueriesData<Bucket[]>(
+				{queryKey: bucketKeys.list(input.project, input.view)},
+				current => current?.map(item => item.id === bucket.id ? bucket : item),
+			)
+		},
+		onSettled: ({project, view}, client) =>
+			client.invalidateQueries({queryKey: bucketKeys.list(project, view)}),
+		successMessage: (bucket, input) => successMessage?.(bucket, input),
+	})
+}
+
+export function useSetBucketWIPExemptionMutation(
+	successMessage?: (bucket: Bucket, input: SetBucketWIPExemptionInput) => string | undefined,
+) {
+	return useMutation(setBucketWIPExemptionMutationOptions(successMessage))
 }
 export function useDeleteBucketMutation(successMessage?: string) {
 	return useMutation(deleteBucketMutationOptions(successMessage))

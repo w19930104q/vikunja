@@ -10,6 +10,7 @@ const sdk = vi.hoisted(() => ({
 	projectViewTasksList: vi.fn(),
 	bucketsUpdate: vi.fn(),
 	tasksCreate: vi.fn(),
+	bucketWipExemptionUpdate: vi.fn(),
 }))
 const {projectViewBucketsTasksList: loadBoard, projectViewTasksList: loadBucketPage, bucketsUpdate: updateBucket} = sdk
 

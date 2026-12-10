@@ -45,6 +45,14 @@ type Bucket struct {
 
 	// How many tasks can be at the same time on this board max
 	Limit int64 `xorm:"default 0" json:"limit" minimum:"0" valid:"range(0|9223372036854775807)"`
+	// WIPLimit caps unfinished tasks (tasks with done=false) in this column.
+	// Zero means no work-in-progress limit. Admin-exempt tasks are not counted.
+	WIPLimit int64 `xorm:"bigint not null default 0" json:"wip_limit" minimum:"0" valid:"range(0|9223372036854775807)" doc:"Maximum number of unfinished tasks allowed in the column. Zero means unlimited. Tasks with an active admin exemption are excluded from the count."`
+
+	// WIPCount is the current number of unfinished, non-exempt tasks in the column.
+	WIPCount int64 `xorm:"-" json:"wip_count" readOnly:"true" doc:"The current number of unfinished tasks counted against wip_limit, excluding admin-exempt tasks."`
+	// WIPExemptTaskIDs lists tasks in this column covered by an admin WIP exemption.
+	WIPExemptTaskIDs []int64 `xorm:"-" json:"wip_exempt_task_ids,omitempty" readOnly:"true" doc:"IDs of tasks in this column that an administrator has exempted from the WIP limit."`
 
 	// The number of tasks currently in this bucket. On the bucket list, only filled with expand=count.
 	Count int64 `xorm:"-" json:"count"`
@@ -168,6 +176,10 @@ func (b *Bucket) ReadAll(s *xorm.Session, auth web.Auth, _ string, _ int, _ int)
 		}
 	}
 
+	if err = populateBucketsWIPState(s, b.ProjectViewID, buckets); err != nil {
+		return nil, 0, 0, err
+	}
+
 	return buckets, len(buckets), int64(len(buckets)), nil
 }
 
@@ -216,6 +228,12 @@ func GetTasksInBucketsForView(s *xorm.Session, view *ProjectView, projects []*Pr
 	for _, bb := range buckets {
 		if createdBy, has := users[bb.CreatedByID]; has {
 			bb.CreatedBy = createdBy
+		}
+	}
+
+	if view.BucketConfigurationMode == BucketConfigurationModeManual {
+		if err = populateBucketsWIPState(s, view.ID, buckets); err != nil {
+			return nil, err
 		}
 	}
 
@@ -363,16 +381,32 @@ func (b *Bucket) Create(s *xorm.Session, a web.Auth) (err error) {
 // @Failure 404 {object} web.HTTPError "The bucket does not exist."
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /projects/{projectID}/views/{view}/buckets/{bucketID} [post]
-func (b *Bucket) Update(s *xorm.Session, _ web.Auth) (err error) {
+func (b *Bucket) Update(s *xorm.Session, a web.Auth) (err error) {
+	projectID := b.ProjectID
 	_, err = s.
 		Where("id = ?", b.ID).
 		Cols(
 			"title",
 			"limit",
+			"wip_limit",
 			"position",
 		).
 		Update(b)
-	return
+	if err != nil {
+		return err
+	}
+
+	if _, err = s.Where("id = ?", b.ID).Get(b); err != nil {
+		return err
+	}
+	b.ProjectID = projectID
+
+	if err = populateBucketsWIPState(s, b.ProjectViewID, []*Bucket{b}); err != nil {
+		return err
+	}
+
+	dispatchBucketUpdatedOnCommit(s, a, b)
+	return nil
 }
 
 // Delete removes a bucket, but no tasks

@@ -370,4 +370,20 @@ describe('KanbanCard', () => {
 		expect(observer.observing).toBe(false)
 		expect(attachments.fetchAttachmentUrl).not.toHaveBeenCalled()
 	})
+
+	it('emits the WIP exemption toggle for project admins on active tasks', async () => {
+		const wrapper = mountCard(recurringTask)
+		await wrapper.setProps({canExempt: true})
+
+		const button = wrapper.find('.wip-exemption-button')
+		expect(button.exists()).toBe(true)
+		expect(button.attributes('aria-pressed')).toBe('false')
+
+		await button.trigger('click')
+		expect(wrapper.emitted('toggleWipExemption')).toHaveLength(1)
+
+		await wrapper.setProps({wipExempt: true})
+		expect(wrapper.find('.wip-exemption-button').classes()).toContain('is-exempt')
+		expect(wrapper.find('.wip-exemption-button').attributes('aria-pressed')).toBe('true')
+	})
 })

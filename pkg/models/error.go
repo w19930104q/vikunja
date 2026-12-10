@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -2401,6 +2402,60 @@ func (err ErrTooManyBuckets) HTTPError() web.HTTPError {
 		HTTPCode: http.StatusPreconditionFailed,
 		Code:     ErrCodeTooManyBuckets,
 		Message:  fmt.Sprintf("A project view can have at most %d buckets.", err.Max),
+	}
+}
+
+// ErrBucketWIPLimitExceeded represents an unfinished task being moved into a
+// bucket whose effective work-in-progress limit has been reached. Tasks with
+// an active admin exemption are excluded from the effective count.
+type ErrBucketWIPLimitExceeded struct {
+	BucketID int64
+	Limit    int64
+	TaskID   int64
+}
+
+// IsErrBucketWIPLimitExceeded checks whether an error is ErrBucketWIPLimitExceeded.
+func IsErrBucketWIPLimitExceeded(err error) bool {
+	_, ok := err.(ErrBucketWIPLimitExceeded)
+	return ok
+}
+
+func (err ErrBucketWIPLimitExceeded) Error() string {
+	return fmt.Sprintf("Cannot move an in-progress task into this bucket because it would exceed the WIP limit [BucketID: %d, Limit: %d, TaskID: %d]", err.BucketID, err.Limit, err.TaskID)
+}
+
+// ErrCodeBucketWIPLimitExceeded is the stable client-facing error code.
+const ErrCodeBucketWIPLimitExceeded = 10008
+
+func (err ErrBucketWIPLimitExceeded) HTTPError() web.HTTPError {
+	return web.HTTPError{
+		HTTPCode: http.StatusPreconditionFailed,
+		Code:     ErrCodeBucketWIPLimitExceeded,
+		Message:  "This column has reached its limit of in-progress tasks.",
+		I18nParams: map[string]string{
+			"limit": strconv.FormatInt(err.Limit, 10),
+		},
+	}
+}
+
+// ErrWIPExemptionTaskNotInBucket reports that an exemption target is not
+// currently placed in the bucket named by the request.
+type ErrWIPExemptionTaskNotInBucket struct {
+	BucketID int64
+	TaskID   int64
+}
+
+func (err ErrWIPExemptionTaskNotInBucket) Error() string {
+	return fmt.Sprintf("Task is not in the bucket [BucketID: %d, TaskID: %d]", err.BucketID, err.TaskID)
+}
+
+const ErrCodeWIPExemptionTaskNotInBucket = 10009
+
+func (err ErrWIPExemptionTaskNotInBucket) HTTPError() web.HTTPError {
+	return web.HTTPError{
+		HTTPCode: http.StatusConflict,
+		Code:     ErrCodeWIPExemptionTaskNotInBucket,
+		Message:  "The task is not in this column, so its WIP exemption cannot be changed.",
 	}
 }
 

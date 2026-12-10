@@ -65,7 +65,7 @@ func CreateTestEngine() (engine *xorm.Engine, err error) {
 			return nil, err
 		}
 	} else {
-		engine, err = xorm.NewEngine("sqlite3", "file::memory:?cache=shared")
+		engine, err = xorm.NewEngine("sqlite3", "file::memory:?cache=shared&_busy_timeout=5000&_txlock=immediate")
 		if err != nil {
 			return nil, err
 		}

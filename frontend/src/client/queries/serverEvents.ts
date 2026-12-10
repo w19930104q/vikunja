@@ -20,12 +20,15 @@ import {
 	invalidateTaskMembership,
 	taskQueryKeys,
 } from './taskCache'
+import {bucketKeys, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
+import type {Bucket} from '@/client/generated'
 
 export const CACHE_EVENTS = [
 	'timer.created',
 	'timer.updated',
 	'timer.deleted',
 	'notification.created',
+	'kanban.bucket.updated',
 ] as const
 
 export type ServerCacheEventName = typeof CACHE_EVENTS[number]
@@ -39,6 +42,12 @@ export type ServerCacheEvent =
 	| {
 		kind: 'notifications',
 		taskId?: number,
+	}
+	| {
+		kind: 'kanban-bucket-updated',
+		projectId: number,
+		viewId: number,
+		bucket: Bucket,
 	}
 	| {
 		kind: 'subscribed',
@@ -72,6 +81,25 @@ export function parseServerCacheEvent(
 		return {
 			kind: 'notifications',
 			taskId,
+		}
+	}
+	if (event === 'kanban.bucket.updated') {
+		const dataRecord = isRecord(data) ? data : {}
+		const bucket = isRecord(dataRecord.bucket) ? dataRecord.bucket : null
+		if (
+			typeof dataRecord.project_id !== 'number'
+			|| typeof dataRecord.view_id !== 'number'
+			|| !bucket
+			|| typeof bucket.id !== 'number'
+			|| typeof bucket.project_view_id !== 'number'
+		) {
+			return null
+		}
+		return {
+			kind: 'kanban-bucket-updated',
+			projectId: dataRecord.project_id,
+			viewId: dataRecord.view_id,
+			bucket: bucket as unknown as Bucket,
 		}
 	}
 	return null
@@ -122,6 +150,28 @@ export function serverCacheEventMutationOptions() {
 						invalidateCachedTask(client, taskId),
 					]),
 				])
+			}
+			if (event.kind === 'kanban-bucket-updated') {
+				const {projectId, viewId, bucket} = event
+				client.setQueriesData<BoardData>(
+					{queryKey: kanbanKeys.view(projectId, viewId)},
+					current => current ? {
+						...current,
+						buckets: current.buckets.map(item => item.id === bucket.id
+							? normalizeBucket({
+								...item,
+								...bucket,
+								tasks: item.tasks,
+								count: item.count,
+							})
+							: item),
+					} : current,
+				)
+				client.setQueriesData<Bucket[]>(
+					{queryKey: bucketKeys.list(projectId, viewId)},
+					current => current?.map(item => item.id === bucket.id ? bucket : item),
+				)
+				return Promise.resolve()
 			}
 			if (event.kind === 'subscribed') {
 				// Data that arrived before the subscribe frames went out may have missed an event nobody saw.
