@@ -626,6 +626,142 @@ export type CreateUserBody = {
     username?: string;
 };
 
+export type CustomField = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * When the field was created.
+     */
+    readonly created?: string;
+    /**
+     * The user who created the field.
+     */
+    readonly created_by?: User;
+    /**
+     * The unique, numeric id of this custom field.
+     */
+    readonly id?: number;
+    /**
+     * The dropdown options for a select field. Ignored for other field types.
+     */
+    options?: Array<CustomFieldOption> | null;
+    /**
+     * The field position; lower values appear first.
+     */
+    position?: number;
+    /**
+     * The id of the project that owns this field. Set from the URL on create.
+     */
+    readonly project_id?: number;
+    /**
+     * The human-readable field name.
+     */
+    title?: string;
+    /**
+     * The field value type: text, number, select or date.
+     */
+    type?: 'text' | 'number' | 'select' | 'date';
+    /**
+     * When the field definition was last changed.
+     */
+    readonly updated?: string;
+};
+
+export type CustomFieldOption = {
+    /**
+     * When the option was created.
+     */
+    readonly created?: string;
+    /**
+     * The id of the owning custom field.
+     */
+    readonly field_id?: number;
+    /**
+     * The unique, numeric id of this option.
+     */
+    readonly id?: number;
+    /**
+     * The option position; lower values appear first.
+     */
+    position?: number;
+    /**
+     * The option label.
+     */
+    title?: string;
+    /**
+     * When the option was last renamed or reordered.
+     */
+    readonly updated?: string;
+};
+
+export type CustomFieldReadBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * When the field was created.
+     */
+    readonly created?: string;
+    /**
+     * The user who created the field.
+     */
+    readonly created_by?: User;
+    /**
+     * The unique, numeric id of this custom field.
+     */
+    readonly id?: number;
+    /**
+     * The maximum permission the requesting user has on the field's project (0=read, 1=read/write, 2=admin).
+     */
+    readonly max_permission?: number;
+    /**
+     * The dropdown options for a select field. Ignored for other field types.
+     */
+    options?: Array<CustomFieldOption> | null;
+    /**
+     * The field position; lower values appear first.
+     */
+    position?: number;
+    /**
+     * The id of the project that owns this field. Set from the URL on create.
+     */
+    readonly project_id?: number;
+    /**
+     * The human-readable field name.
+     */
+    title?: string;
+    /**
+     * The field value type: text, number, select or date.
+     */
+    type?: 'text' | 'number' | 'select' | 'date';
+    /**
+     * When the field definition was last changed.
+     */
+    readonly updated?: string;
+};
+
+export type CustomFieldUsage = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The custom field id.
+     */
+    readonly field_id?: number;
+    /**
+     * Distinct non-trashed tasks with a value for this field.
+     */
+    readonly task_count?: number;
+    /**
+     * Total stored value rows for this field, including rows on trashed tasks.
+     */
+    readonly value_count?: number;
+};
+
 export type DatabaseNotification = {
     /**
      * A timestamp when this notification was created. You cannot change this value.
@@ -1406,6 +1542,18 @@ export type PaginatedBucket = {
      */
     readonly $schema?: string;
     items?: Array<Bucket> | null;
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+};
+
+export type PaginatedCustomField = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items?: Array<CustomField> | null;
     page?: number;
     per_page?: number;
     total?: number;
@@ -2292,6 +2440,17 @@ export type Session = {
     readonly refresh_token?: string;
 };
 
+export type SetTaskCustomFieldValuesRequest = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The field values to upsert or clear.
+     */
+    values?: Array<TaskCustomFieldValueInput> | null;
+};
+
 export type ShareCounts = {
     /**
      * Number of link shares across all projects.
@@ -2421,6 +2580,10 @@ export type Task = {
      * The user who created this task. Set by the server.
      */
     readonly created_by?: User;
+    /**
+     * The project custom field values on this task.
+     */
+    readonly custom_fields?: Array<TaskCustomFieldValue> | null;
     /**
      * When this task was soft-deleted. Soft-deleted tasks are kept for 30 days before they are removed permanently.
      */
@@ -2681,6 +2844,95 @@ export type TaskCommentReadBody = {
     readonly updated?: string;
 };
 
+export type TaskCustomFieldValue = {
+    /**
+     * When the value was first saved.
+     */
+    readonly created?: string;
+    /**
+     * The date value as an RFC 3339 timestamp.
+     */
+    date_value?: string;
+    /**
+     * A ready-to-show representation of the value, including legacy select labels.
+     */
+    readonly display_value?: string;
+    /**
+     * The field definition, when loaded.
+     */
+    readonly field?: CustomField;
+    /**
+     * The id of the custom field.
+     */
+    field_id?: number;
+    /**
+     * The unique, numeric id of this value row.
+     */
+    readonly id?: number;
+    /**
+     * The numeric value.
+     */
+    number_value?: number;
+    /**
+     * The selected option, when it still exists.
+     */
+    readonly option?: CustomFieldOption;
+    /**
+     * The selected option id for a select field. Zero for a legacy value whose option was deleted.
+     */
+    option_id?: number;
+    /**
+     * The id of the task.
+     */
+    readonly task_id?: number;
+    /**
+     * The text value. For select fields this is the option label snapshot.
+     */
+    text_value?: string;
+    /**
+     * When the value was last changed.
+     */
+    readonly updated?: string;
+};
+
+export type TaskCustomFieldValueInput = {
+    /**
+     * When true, remove the task's value for this field.
+     */
+    clear?: boolean;
+    /**
+     * The date value for a date field.
+     */
+    date_value?: string;
+    /**
+     * The custom field id.
+     */
+    field_id?: number;
+    /**
+     * The number value for a number field.
+     */
+    number_value?: number;
+    /**
+     * The selected option id for a select field.
+     */
+    option_id?: number;
+    /**
+     * The text value for a text field or a select label supplied by a client.
+     */
+    text_value?: string;
+};
+
+export type TaskCustomFieldValueSet = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The task's complete custom field values after the write.
+     */
+    values?: Array<TaskCustomFieldValue> | null;
+};
+
 export type TaskDuplicate = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2763,6 +3015,10 @@ export type TaskReadOneBody = {
      * The user who created this task. Set by the server.
      */
     readonly created_by?: User;
+    /**
+     * The project custom field values on this task.
+     */
+    readonly custom_fields?: Array<TaskCustomFieldValue> | null;
     /**
      * When this task was soft-deleted. Soft-deleted tasks are kept for 30 days before they are removed permanently.
      */
@@ -3495,6 +3751,10 @@ export type TrashedTask = {
      * The user who created this task. Set by the server.
      */
     readonly created_by?: User;
+    /**
+     * The project custom field values on this task.
+     */
+    readonly custom_fields?: Array<TaskCustomFieldValue> | null;
     /**
      * When this task was soft-deleted. Soft-deleted tasks are kept for 30 days before they are removed permanently.
      */
@@ -4485,6 +4745,55 @@ export type CreateUserBodyWritable = {
     username?: string;
 };
 
+export type CustomFieldWritable = {
+    /**
+     * The dropdown options for a select field. Ignored for other field types.
+     */
+    options?: Array<CustomFieldOptionWritable> | null;
+    /**
+     * The field position; lower values appear first.
+     */
+    position?: number;
+    /**
+     * The human-readable field name.
+     */
+    title?: string;
+    /**
+     * The field value type: text, number, select or date.
+     */
+    type?: 'text' | 'number' | 'select' | 'date';
+};
+
+export type CustomFieldOptionWritable = {
+    /**
+     * The option position; lower values appear first.
+     */
+    position?: number;
+    /**
+     * The option label.
+     */
+    title?: string;
+};
+
+export type CustomFieldReadBodyWritable = {
+    /**
+     * The dropdown options for a select field. Ignored for other field types.
+     */
+    options?: Array<CustomFieldOptionWritable> | null;
+    /**
+     * The field position; lower values appear first.
+     */
+    position?: number;
+    /**
+     * The human-readable field name.
+     */
+    title?: string;
+    /**
+     * The field value type: text, number, select or date.
+     */
+    type?: 'text' | 'number' | 'select' | 'date';
+};
+
 export type DatabaseNotificationsWritable = {
     /**
      * Set true to mark the notification read, false to mark it unread.
@@ -4777,6 +5086,14 @@ export type PaginatedBotUserWritable = {
 
 export type PaginatedBucketWritable = {
     items?: Array<BucketWritable> | null;
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+};
+
+export type PaginatedCustomFieldWritable = {
+    items?: Array<CustomFieldWritable> | null;
     page?: number;
     per_page?: number;
     total?: number;
@@ -5234,6 +5551,13 @@ export type SavedFilterReadBodyWritable = {
     title?: string;
 };
 
+export type SetTaskCustomFieldValuesRequestWritable = {
+    /**
+     * The field values to upsert or clear.
+     */
+    values?: Array<TaskCustomFieldValueInput> | null;
+};
+
 export type TaskWritable = {
     /**
      * The users assigned to this task. On write, users are matched by id and replace the current assignees.
@@ -5322,6 +5646,36 @@ export type TaskCommentReadBodyWritable = {
      * The comment text. May contain HTML; mentions are parsed and notify the mentioned users.
      */
     comment?: string;
+};
+
+export type TaskCustomFieldValueWritable = {
+    /**
+     * The date value as an RFC 3339 timestamp.
+     */
+    date_value?: string;
+    /**
+     * The id of the custom field.
+     */
+    field_id?: number;
+    /**
+     * The numeric value.
+     */
+    number_value?: number;
+    /**
+     * The selected option id for a select field. Zero for a legacy value whose option was deleted.
+     */
+    option_id?: number;
+    /**
+     * The text value. For select fields this is the option label snapshot.
+     */
+    text_value?: string;
+};
+
+export type TaskCustomFieldValueSetWritable = {
+    /**
+     * The task's complete custom field values after the write.
+     */
+    values?: Array<TaskCustomFieldValueWritable> | null;
 };
 
 export type TaskDuplicateWritable = {
@@ -6711,6 +7065,174 @@ export type BackgroundsUnsplashSearchResponses = {
 };
 
 export type BackgroundsUnsplashSearchResponse = BackgroundsUnsplashSearchResponses[keyof BackgroundsUnsplashSearchResponses];
+
+export type CustomFieldsDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the custom field.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/custom-fields/{id}';
+};
+
+export type CustomFieldsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type CustomFieldsDeleteError = CustomFieldsDeleteErrors[keyof CustomFieldsDeleteErrors];
+
+export type CustomFieldsDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CustomFieldsDeleteResponse = CustomFieldsDeleteResponses[keyof CustomFieldsDeleteResponses];
+
+export type CustomFieldsReadData = {
+    body?: never;
+    headers?: {
+        /**
+         * Succeeds if the server's resource matches one of the passed values.
+         */
+        'If-Match'?: Array<string> | null;
+        /**
+         * Succeeds if the server's resource matches none of the passed values. On writes, the special value * may be used to match any existing value.
+         */
+        'If-None-Match'?: Array<string> | null;
+        /**
+         * Succeeds if the server's resource date is more recent than the passed date.
+         */
+        'If-Modified-Since'?: string;
+        /**
+         * Succeeds if the server's resource date is older or the same as the passed date.
+         */
+        'If-Unmodified-Since'?: string;
+    };
+    path: {
+        /**
+         * The numeric id of the custom field.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/custom-fields/{id}';
+};
+
+export type CustomFieldsReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type CustomFieldsReadError = CustomFieldsReadErrors[keyof CustomFieldsReadErrors];
+
+export type CustomFieldsReadResponses = {
+    /**
+     * OK
+     */
+    200: CustomFieldReadBody;
+};
+
+export type CustomFieldsReadResponse = CustomFieldsReadResponses[keyof CustomFieldsReadResponses];
+
+export type PatchCustomFieldsReadData = {
+    body: Array<JsonPatchOp> | null;
+    path: {
+        /**
+         * The numeric id of the custom field.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/custom-fields/{id}';
+};
+
+export type PatchCustomFieldsReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type PatchCustomFieldsReadError = PatchCustomFieldsReadErrors[keyof PatchCustomFieldsReadErrors];
+
+export type PatchCustomFieldsReadResponses = {
+    /**
+     * OK
+     */
+    200: CustomField;
+};
+
+export type PatchCustomFieldsReadResponse = PatchCustomFieldsReadResponses[keyof PatchCustomFieldsReadResponses];
+
+export type CustomFieldsUpdateData = {
+    body: CustomFieldReadBodyWritable;
+    path: {
+        /**
+         * The numeric id of the custom field.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/custom-fields/{id}';
+};
+
+export type CustomFieldsUpdateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type CustomFieldsUpdateError = CustomFieldsUpdateErrors[keyof CustomFieldsUpdateErrors];
+
+export type CustomFieldsUpdateResponses = {
+    /**
+     * OK
+     */
+    200: CustomField;
+};
+
+export type CustomFieldsUpdateResponse = CustomFieldsUpdateResponses[keyof CustomFieldsUpdateResponses];
+
+export type CustomFieldsUsageData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the custom field.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/custom-fields/{id}/usage';
+};
+
+export type CustomFieldsUsageErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type CustomFieldsUsageError = CustomFieldsUsageErrors[keyof CustomFieldsUsageErrors];
+
+export type CustomFieldsUsageResponses = {
+    /**
+     * OK
+     */
+    200: CustomFieldUsage;
+};
+
+export type CustomFieldsUsageResponse = CustomFieldsUsageResponses[keyof CustomFieldsUsageResponses];
 
 export type FiltersCreateData = {
     body: SavedFilterWritable;
@@ -8613,6 +9135,154 @@ export type ProjectsBackgroundUploadResponses = {
 };
 
 export type ProjectsBackgroundUploadResponse = ProjectsBackgroundUploadResponses[keyof ProjectsBackgroundUploadResponses];
+
+export type ProjectCustomFieldsListData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the project.
+         */
+        project: number;
+    };
+    query?: {
+        /**
+         * 1-based page number.
+         */
+        page?: number;
+        /**
+         * Items per page. Defaults to the instance's configured maximum (service.maxitemsperpage, reported as max_items_per_page by /info) and is silently capped at it; asking for more is not an error.
+         */
+        per_page?: number;
+        /**
+         * Search query; filters the list to items matching this string.
+         */
+        q?: string;
+    };
+    url: '/projects/{project}/custom-fields';
+};
+
+export type ProjectCustomFieldsListErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectCustomFieldsListError = ProjectCustomFieldsListErrors[keyof ProjectCustomFieldsListErrors];
+
+export type ProjectCustomFieldsListResponses = {
+    /**
+     * OK
+     */
+    200: PaginatedCustomField;
+};
+
+export type ProjectCustomFieldsListResponse = ProjectCustomFieldsListResponses[keyof ProjectCustomFieldsListResponses];
+
+export type ProjectCustomFieldsCreateData = {
+    body: CustomFieldWritable;
+    path: {
+        /**
+         * The numeric id of the project.
+         */
+        project: number;
+    };
+    query?: never;
+    url: '/projects/{project}/custom-fields';
+};
+
+export type ProjectCustomFieldsCreateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectCustomFieldsCreateError = ProjectCustomFieldsCreateErrors[keyof ProjectCustomFieldsCreateErrors];
+
+export type ProjectCustomFieldsCreateResponses = {
+    /**
+     * Created
+     */
+    201: CustomField;
+};
+
+export type ProjectCustomFieldsCreateResponse = ProjectCustomFieldsCreateResponses[keyof ProjectCustomFieldsCreateResponses];
+
+export type ProjectCustomFieldsExportCsvData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the project.
+         */
+        project: number;
+    };
+    query?: {
+        /**
+         * 1-based page number.
+         */
+        page?: number;
+        /**
+         * Items per page. Defaults to the instance's configured maximum (service.maxitemsperpage, reported as max_items_per_page by /info) and is silently capped at it; asking for more is not an error.
+         */
+        per_page?: number;
+        /**
+         * Search query; filters the list to items matching this string.
+         */
+        q?: string;
+        /**
+         * Filter query to match tasks by, e.g. "done = false && due_date < now+7d". Combine conditions with && or || (not and/or) and group them with parentheses. Operators: =, !=, >, >=, <, <=, like, in, not in. See https://vikunja.io/docs/filters.
+         */
+        filter?: string;
+        /**
+         * Timezone used to resolve relative date filters like "now".
+         */
+        filter_timezone?: string;
+        /**
+         * If true, also include tasks whose filtered field is null.
+         */
+        filter_include_nulls?: boolean;
+        /**
+         * If true, also returns tasks from all descendant subprojects the user can access. Ignored outside a concrete project, in kanban views and for link shares. Their position in this view is stored separately from the one in their own project's views.
+         */
+        include_subprojects?: boolean;
+        /**
+         * Fields to sort by (e.g. done, priority). Repeatable; pair positionally with order_by. The special value relevance sorts by search relevance (most relevant first, requires s; ignored when the database cannot score the query).
+         */
+        sort_by?: Array<string> | null;
+        /**
+         * Sort order per sort_by field, asc or desc. Repeatable; defaults to asc.
+         */
+        order_by?: Array<string> | null;
+        /**
+         * Embed extra, more expensive data per task. Repeatable.
+         */
+        expand?: Array<'subtasks' | 'buckets' | 'reactions' | 'comments' | 'comment_count' | 'time_entries_count' | 'is_unread'> | null;
+        /**
+         * How rich-text fields are exchanged. See the API description.
+         */
+        format?: 'html' | 'markdown';
+    };
+    url: '/projects/{project}/custom-fields/export';
+};
+
+export type ProjectCustomFieldsExportCsvErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectCustomFieldsExportCsvError = ProjectCustomFieldsExportCsvErrors[keyof ProjectCustomFieldsExportCsvErrors];
+
+export type ProjectCustomFieldsExportCsvResponses = {
+    /**
+     * CSV file with UTF-8 BOM and custom field columns.
+     */
+    200: Blob | File;
+};
+
+export type ProjectCustomFieldsExportCsvResponse = ProjectCustomFieldsExportCsvResponses[keyof ProjectCustomFieldsExportCsvResponses];
 
 export type SharesListData = {
     body?: never;
@@ -10932,6 +11602,36 @@ export type TaskCommentsUpdateResponses = {
 };
 
 export type TaskCommentsUpdateResponse = TaskCommentsUpdateResponses[keyof TaskCommentsUpdateResponses];
+
+export type TasksCustomFieldValuesUpdateData = {
+    body: SetTaskCustomFieldValuesRequestWritable;
+    path: {
+        /**
+         * The numeric id of the task.
+         */
+        task: number;
+    };
+    query?: never;
+    url: '/tasks/{task}/custom-field-values';
+};
+
+export type TasksCustomFieldValuesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TasksCustomFieldValuesUpdateError = TasksCustomFieldValuesUpdateErrors[keyof TasksCustomFieldValuesUpdateErrors];
+
+export type TasksCustomFieldValuesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: TaskCustomFieldValueSet;
+};
+
+export type TasksCustomFieldValuesUpdateResponse = TasksCustomFieldValuesUpdateResponses[keyof TasksCustomFieldValuesUpdateResponses];
 
 export type TasksDuplicateData = {
     body?: never;

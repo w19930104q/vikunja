@@ -21,6 +21,7 @@ type (
 		sortBy        string
 		orderBy       sortOrder // asc or desc
 		projectViewID int64
+		customFieldID int64
 	}
 
 	sortOrder string
@@ -89,6 +90,11 @@ func (sp *sortParam) validate() error {
 	// Deliberately not part of validateTaskFieldForSorting: that list doubles as
 	// the filterable-field list via validateTaskField, and relevance is not filterable.
 	if sp.sortBy == taskPropertyRelevance {
+		return nil
+	}
+
+	if customFieldID, ok := parseCustomFieldReference(sp.sortBy); ok {
+		sp.customFieldID = customFieldID
 		return nil
 	}
 

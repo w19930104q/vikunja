@@ -122,6 +122,8 @@ type Task struct {
 	Assignees []*user.User `xorm:"-" json:"assignees" doc:"The users assigned to this task. On write, users are matched by id and replace the current assignees."`
 	// An array of labels which are associated with this task. This property is read-only, you must use the separate endpoint to add labels to a task.
 	Labels []*Label `xorm:"-" json:"labels" readOnly:"true" doc:"The labels on this task. Read-only here; use the label-task endpoints to add or remove labels."`
+	// Custom field values defined by the task's project. Use the custom-field value endpoint to write them.
+	CustomFields []*TaskCustomFieldValue `xorm:"-" json:"custom_fields,omitempty" readOnly:"true" doc:"The project custom field values on this task."`
 	// The task color in hex
 	HexColor string `xorm:"varchar(6) null" json:"hex_color" valid:"hexcolor" maxLength:"7" doc:"The task color as a hex string without the leading '#'."`
 	// Determines how far a task is left from being done
@@ -270,6 +272,9 @@ type taskSearchOptions struct {
 	// userProvidedSort distinguishes an explicit sort_by from the id/position
 	// defaults appended later, so relevance ordering only replaces the default sort.
 	userProvidedSort bool
+
+	// customFields is resolved from parsed filters and custom sort references.
+	customFields map[int64]*CustomField
 }
 
 // ReadAll is a dummy function to still have that endpoint documented
@@ -842,6 +847,11 @@ func addMoreInfoToTasks(s *xorm.Session, taskMap map[int64]*Task, a web.Auth, vi
 	}
 
 	err = addLabelsToTasks(s, taskIDs, taskMap)
+	if err != nil {
+		return
+	}
+
+	err = addCustomFieldValuesToTasks(s, taskMap)
 	if err != nil {
 		return
 	}

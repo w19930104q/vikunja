@@ -34,6 +34,7 @@ export interface SortBy {
 	updated?: Order
 	done_at?: Order,
 	position?: Order,
+	[key: `custom_field_${number}`]: Order | undefined
 }
 
 const VALID_SORT_FIELDS = new Set<string>(
@@ -45,7 +46,8 @@ function parseSortQuery(raw: string, fallback: SortBy): SortBy {
 	const result: Record<string, Order> = {}
 	for (const part of raw.split(',')) {
 		const [field, order] = part.split(':')
-		if (!VALID_SORT_FIELDS.has(field)) continue
+		const isCustomField = /^custom_field_\d+$/.test(field)
+		if (!VALID_SORT_FIELDS.has(field) && !isCustomField) continue
 		if (order !== 'asc' && order !== 'desc') continue
 		result[field] = order
 	}

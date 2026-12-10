@@ -358,6 +358,15 @@ const router = createRouter({
 			props: route => ({ projectId: Number(route.params.projectId as string) }),
 		},
 		{
+			path: '/projects/:projectId/settings/custom-fields',
+			name: 'project.settings.customFields',
+			component: () => import('@/views/project/settings/ProjectSettingsCustomFields.vue'),
+			meta: {
+				showAsModal: true,
+			},
+			props: route => ({projectId: Number(route.params.projectId as string)}),
+		},
+		{
 			// Saved-filter pseudo-projects use IDs <= -2; -1 is the Favorites pseudo-project.
 			path: '/projects/:projectId(-[2-9]\\d*|-1\\d+)/settings/edit',
 			name: 'filter.settings.edit',

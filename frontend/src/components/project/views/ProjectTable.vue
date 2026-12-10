@@ -75,6 +75,17 @@
 							<FancyCheckbox v-model="activeColumns.createdBy">
 								{{ $t('task.attributes.createdBy') }}
 							</FancyCheckbox>
+							<template
+								v-for="field in customFields"
+								:key="`column-${field.id}`"
+							>
+								<FancyCheckbox
+									:model-value="isCustomColumnVisible(field)"
+									@update:modelValue="setCustomColumnVisible(field.id!, $event)"
+								>
+									{{ field.title }}
+								</FancyCheckbox>
+							</template>
 						</Card>
 					</template>
 				</Popup>
@@ -236,6 +247,18 @@
 									<th v-if="activeColumns.createdBy">
 										{{ $t('task.attributes.createdBy') }}
 									</th>
+									<th
+										v-for="field in visibleCustomFields"
+										:key="`header-${field.id}`"
+										:aria-sort="ariaSort(customSortKey(field.id!))"
+									>
+										{{ field.title }}
+										<Sort
+											:order="sortBy[customSortKey(field.id!)]"
+											:label="field.title ?? ''"
+											@click="sort(customSortKey(field.id!), $event)"
+										/>
+									</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -324,6 +347,12 @@
 											:user="t.created_by ?? {}"
 										/>
 									</td>
+									<td
+										v-for="field in visibleCustomFields"
+										:key="`cell-${field.id}`"
+									>
+										{{ customDisplayValue(t, field) }}
+									</td>
 								</tr>
 							</tbody>
 						</table>
@@ -346,9 +375,10 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, type ComponentPublicInstance, type Ref, watch} from 'vue'
+import {computed, onMounted, ref, type ComponentPublicInstance, type Ref, watch} from 'vue'
 
 import {useStorage} from '@vueuse/core'
+import {useQuery} from '@tanstack/vue-query'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import Done from '@/components/misc/Done.vue'
@@ -378,6 +408,8 @@ import {isSavedFilterProject} from '@/client/queries/projects'
 import {useProjects} from '@/composables/useProjects'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {PERMISSIONS as Permissions} from '@/constants/permissions'
+import {customFieldsQuery} from '@/client/queries/customFields'
+import type {CustomField} from '@/client/generated'
 
 const props = defineProps<{
 	isLoadingProject: boolean,
@@ -422,6 +454,31 @@ const SORT_BY_DEFAULT: SortBy = {
 
 const activeColumns = useStorage('tableViewColumns', {...ACTIVE_COLUMNS_DEFAULT})
 const sortBy = useStorage<SortBy>('tableViewSortBy', {...SORT_BY_DEFAULT})
+const activeCustomColumns = useStorage<Record<number, boolean>>('tableViewCustomColumns', {})
+
+const customFieldsQueryState = useQuery(computed(() => ({
+	...customFieldsQuery(props.projectId),
+	enabled: props.projectId > 0,
+})))
+const customFields = computed<CustomField[]>(() => customFieldsQueryState.data.value ?? [])
+const visibleCustomFields = computed(() => customFields.value.filter(isCustomColumnVisible))
+
+function isCustomColumnVisible(field: CustomField): boolean {
+	return activeCustomColumns.value[field.id ?? 0] !== false
+}
+
+function setCustomColumnVisible(fieldId: number, visible: boolean) {
+	activeCustomColumns.value = {...activeCustomColumns.value, [fieldId]: visible}
+}
+
+function customSortKey(fieldId: number): keyof SortBy {
+	return `custom_field_${fieldId}` as keyof SortBy
+}
+
+function customDisplayValue(task: TaskResponse, field: CustomField): string {
+	const value = task.custom_fields?.find(item => item.field_id === field.id)
+	return value?.display_value ?? value?.text_value ?? ''
+}
 
 const taskList = useTaskList(
 	() => props.projectId, 
@@ -445,12 +502,28 @@ watch(
 	() => setActiveColumnsSortParam(),
 	{deep: true},
 )
+watch(
+	activeCustomColumns,
+	() => setActiveColumnsSortParam(),
+	{deep: true},
+)
+
+onMounted(() => {
+	setActiveColumnsSortParam()
+})
 
 const {sort, ariaSort} = useTableSort<keyof SortBy>(sortBy, setActiveColumnsSortParam)
 
 function setActiveColumnsSortParam() {
 	sortByParam.value = (Object.keys(sortBy.value) as (keyof SortBy)[])
-		.filter(prop => activeColumns.value[camelCase(prop) as keyof typeof activeColumns.value])
+		.filter(prop => {
+			const key = String(prop)
+			if (key.startsWith('custom_field_')) {
+				const fieldId = Number(key.slice('custom_field_'.length))
+				return activeCustomColumns.value[fieldId] !== false
+			}
+			return Boolean(activeColumns.value[camelCase(key) as keyof typeof activeColumns.value])
+		})
 		.reduce<SortBy>((obj, key) => {
 			obj[key] = sortBy.value[key]
 			return obj

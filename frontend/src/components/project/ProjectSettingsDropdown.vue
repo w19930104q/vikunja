@@ -64,6 +64,12 @@
 				{{ $t('menu.views') }}
 			</DropdownItem>
 			<DropdownItem
+				:to="{ name: 'project.settings.customFields', params: { projectId: project.id } }"
+				icon="table"
+			>
+				{{ $t('customFields.menu') }}
+			</DropdownItem>
+			<DropdownItem
 				v-if="backgroundsEnabled"
 				:to="{ name: 'project.settings.background', params: { projectId: project.id } }"
 				icon="image"

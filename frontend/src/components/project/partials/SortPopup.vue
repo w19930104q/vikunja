@@ -56,18 +56,29 @@
 <script setup lang="ts">
 import {ref, computed, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useQuery} from '@tanstack/vue-query'
 import XButton from '@/components/input/Button.vue'
 import Popup from '@/components/misc/Popup.vue'
 import Card from '@/components/misc/Card.vue'
 import type {SortBy} from '@/composables/useTaskList'
+import {customFieldsQuery} from '@/client/queries/customFields'
 
-const props = defineProps<{ modelValue: SortBy }>()
+const props = defineProps<{
+	modelValue: SortBy
+	projectId?: number
+}>()
 const emit = defineEmits<{ 'update:modelValue': [value: SortBy] }>()
 
 const {t} = useI18n({useScope: 'global'})
 
 const trigger = ref<InstanceType<typeof XButton> | null>(null)
 const triggerEl = computed<HTMLElement | null>(() => trigger.value?.$el ?? null)
+
+const customFieldsQueryState = useQuery(computed(() => ({
+	...customFieldsQuery(props.projectId ?? 0),
+	enabled: (props.projectId ?? 0) > 0,
+})))
+const customFields = computed(() => customFieldsQueryState.data.value ?? [])
 
 const MANUAL = 'position:asc'
 const selected = ref<string>(MANUAL)
@@ -103,7 +114,15 @@ const options = computed(() => {
 		{value: 'updated:asc', label: t('sorting.options.updatedAsc')},
 	].sort((a, b) => a.label.localeCompare(b.label))
 
-	return [manual, ...rest]
+	const customOptions = customFields.value.flatMap(field => {
+		if (field.id === undefined) return []
+		return [
+			{value: `custom_field_${field.id}:asc`, label: t('customFields.sortAsc', {name: field.title ?? ''})},
+			{value: `custom_field_${field.id}:desc`, label: t('customFields.sortDesc', {name: field.title ?? ''})},
+		]
+	})
+
+	return [manual, ...rest, ...customOptions].sort((a, b) => a.label.localeCompare(b.label))
 })
 
 function applySort(close: () => void) {

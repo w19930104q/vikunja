@@ -27,6 +27,12 @@
 			</template>
 		</FilterEditor>
 
+		<CustomFieldFilterBuilder
+			v-if="projectId"
+			:project-id="projectId ?? 0"
+			@apply="appendCustomFieldFilter"
+		/>
+
 		<div class="field is-flex is-flex-direction-column">
 			<FancyCheckbox
 				v-model="params.filter_include_nulls"
@@ -77,6 +83,7 @@ import {useIncludeSubprojects} from '@/composables/useIncludeSubprojects'
 import type {ProjectView} from '@/client/generated'
 import {hasFilterQuery} from '@/helpers/filters'
 import FilterEditor from '@/components/input/filter/FilterEditor.vue'
+import CustomFieldFilterBuilder from './CustomFieldFilterBuilder.vue'
 
 const props = withDefaults(defineProps<{
 	modelValue: T,
@@ -192,6 +199,14 @@ function clearFiltersAndEmit() {
 		includeSubprojects.value = false
 	}
 	changeAndEmitButton()
+}
+
+function appendCustomFieldFilter(expression: string) {
+	const currentFilter = params.value.filter.trim()
+	params.value.filter = currentFilter
+		? `(${currentFilter}) && ${expression}`
+		: expression
+	change('always')
 }
 
 function focusFilterInput() {

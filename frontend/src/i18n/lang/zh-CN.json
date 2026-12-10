@@ -1171,5 +1171,54 @@
 			"weeks": "周|周",
 			"years": "年|年"
 		}
+	},
+	"customFields": {
+		"title": "自定义字段",
+		"settingsTitle": "自定义字段",
+		"menu": "自定义字段",
+		"manage": "配置自定义字段",
+		"add": "新增字段",
+		"edit": "编辑字段",
+		"create": "新建字段",
+		"name": "字段名称",
+		"type": "类型",
+		"types": {
+			"text": "文本",
+			"number": "数字",
+			"select": "下拉选项",
+			"date": "日期"
+		},
+		"options": "选项",
+		"optionPlaceholder": "选项名称",
+		"addOption": "添加选项",
+		"requiredName": "请填写字段名称。",
+		"selectRequiresOption": "下拉字段至少需要一个有名称的选项。",
+		"uniqueOptions": "选项名称不能重复。",
+		"save": "保存字段",
+		"cancel": "取消",
+		"created": "自定义字段已创建。",
+		"updated": "自定义字段已更新。",
+		"deleted": "自定义字段已删除。",
+		"exportCsv": "导出 CSV",
+		"empty": "还没有自定义字段。添加字段后即可记录项目专属的任务信息。",
+		"legacyOption": "旧值",
+		"deleteTitle": "删除自定义字段",
+		"deleteWarning": "这会删除该字段、选项以及 {count} 个任务上的字段值，且无法撤销。",
+		"deleteLoading": "正在统计受影响的任务数量…",
+		"deleteConfirm": "删除字段及值",
+		"onlyAdmins": "只有项目管理员可以配置自定义字段。",
+		"placeholder": {
+			"text": "输入内容",
+			"number": "输入数字",
+			"date": "选择日期",
+			"select": "选择选项"
+		},
+		"sortAsc": "{name}（升序）",
+		"sortDesc": "{name}（降序）",
+		"filterBuilder": "按自定义字段筛选",
+		"filterOperator": "操作符",
+		"filterAdd": "添加条件",
+		"filterChooseField": "请选择自定义字段。",
+		"filterNeedValue": "请输入值。"
 	}
 }

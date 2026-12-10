@@ -60,6 +60,9 @@ type taskFilter struct {
 	join       taskFilterConcatinator
 	// Only set on nested groups: include nulls for this group even if the rest of the filter doesn't.
 	includeNulls bool
+	// Set for custom_field_<id> references. customFieldType is resolved before SQL generation.
+	customFieldID   int64
+	customFieldType CustomFieldType
 }
 
 // clampDateToDriverRange lifts boundaries with year < 1 back into year 1:
@@ -149,6 +152,13 @@ func parseFilterFromExpression(f fexpr.ExprGroup, loc *time.Location, budget *bu
 	err = validateTaskFieldComparator(filter.comparator)
 	if err != nil {
 		return
+	}
+
+	if customFieldID, isCustomField := parseCustomFieldReference(filter.field); isCustomField {
+		filter.customFieldID = customFieldID
+		filter.field = customFieldReferencePrefix + strconv.FormatInt(customFieldID, 10)
+		filter.value = value
+		return filter, nil
 	}
 
 	// Cast the field value to its native type

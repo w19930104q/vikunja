@@ -329,6 +329,11 @@
 							/>
 						</TaskPropertyRow>
 
+						<CustomFieldsEditor
+							:task="task"
+							:can-write="canWrite"
+						/>
+
 						<!-- On the row because FormSelect's fragment root leaves PrioritySelect without an $el. -->
 						<TaskPropertyRow
 							:ref="e => setFieldRef('priority', e)"
@@ -545,6 +550,7 @@ import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
 import ColorPicker from '@/components/input/ColorPicker.vue'
 import Comments from '@/components/tasks/partials/Comments.vue'
 import CreatedUpdated from '@/components/tasks/partials/CreatedUpdated.vue'
+import CustomFieldsEditor from '@/components/tasks/partials/CustomFieldsEditor.vue'
 import Datepicker from '@/components/input/Datepicker.vue'
 import Description from '@/components/tasks/partials/Description.vue'
 import EditAssignees from '@/components/tasks/partials/EditAssignees.vue'

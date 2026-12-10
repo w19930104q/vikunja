@@ -152,6 +152,13 @@ func getOrderByDBStatement(opts *taskSearchOptions) (orderby string, err error) 
 			continue
 		}
 
+		if param.customFieldID != 0 {
+			column := customFieldSortColumn(opts, param.customFieldID)
+			columnPart := customValueAlias(param.customFieldID) + "." + column
+			parts = append(parts, customSortNullClause(columnPart, param.orderBy))
+			continue
+		}
+
 		var prefix string
 		switch param.sortBy {
 		case taskPropertyPosition:
@@ -208,6 +215,16 @@ func convertFiltersToDBFilterCondWithAlias(rawFilters []*taskFilter, includeNull
 				return nil, err
 			}
 			dbFilters = append(dbFilters, nestedDBFilters)
+			dbFilterJoins = append(dbFilterJoins, f.join)
+			continue
+		}
+
+		if f.customFieldID != 0 {
+			filter, err := buildCustomFieldFilterCond(f, taskAlias, includeNulls)
+			if err != nil {
+				return nil, err
+			}
+			dbFilters = append(dbFilters, filter)
 			dbFilterJoins = append(dbFilterJoins, f.join)
 			continue
 		}
@@ -553,6 +570,10 @@ type taskQuery struct {
 
 // query is nil when no task can match.
 func (d *dbTaskSearcher) query(opts *taskSearchOptions) (*taskQuery, error) {
+	if err := prepareCustomFieldMetadata(d.s, opts); err != nil {
+		return nil, err
+	}
+
 	joinTaskBuckets := hasBucketIDInParsedFilter(opts.parsedFilters)
 
 	var expandSubtasks = false
@@ -775,6 +796,7 @@ func (d *dbTaskSearcher) Search(opts *taskSearchOptions) (tasks []*Task, totalCo
 			break
 		}
 	}
+	query = addCustomFieldSortJoins(query, opts)
 
 	if joinTaskBuckets {
 		joinCond := "task_buckets.task_id = tasks.id"

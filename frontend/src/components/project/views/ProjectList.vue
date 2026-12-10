@@ -9,6 +9,7 @@
 			<div class="filter-container">
 				<SortPopup
 					v-model="sortByParam"
+					:project-id="projectId"
 				/>
 				<FilterPopup
 					v-if="!isSavedFilterProject(project)"
