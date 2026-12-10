@@ -83,6 +83,12 @@
 				{{ $t('menu.duplicate') }}
 			</DropdownItem>
 			<DropdownItem
+				:to="{ name: 'project.settings.template', params: { projectId: project.id } }"
+				icon="copy"
+			>
+				{{ $t('templates.project.captureTitle') }}
+			</DropdownItem>
+			<DropdownItem
 				v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
 				:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
 				icon="archive"

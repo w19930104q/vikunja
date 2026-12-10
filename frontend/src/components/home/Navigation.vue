@@ -64,6 +64,14 @@
 					</RouterLink>
 				</li>
 				<li>
+					<RouterLink :to="{ name: 'templates.index'}">
+						<span class="menu-item-icon icon">
+							<Icon icon="copy" />
+						</span>
+						{{ $t('templates.title') }}
+					</RouterLink>
+				</li>
+				<li>
 					<RouterLink
 						v-shortcut="SHORTCUTS.navigation.teams"
 						:to="{ name: 'teams.index'}"

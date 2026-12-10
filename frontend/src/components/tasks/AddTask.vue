@@ -3,6 +3,15 @@
 		ref="taskAdd"
 		class="task-add"
 	>
+		<div class="task-template-row">
+			<FormSelect
+				:model-value="selectedTaskTemplateId"
+				:options="taskTemplateOptions"
+				:loading="taskTemplatesLoading"
+				class="task-template-select"
+				@update:modelValue="onTaskTemplateSelect"
+			/>
+		</div>
 		<div class="add-task__field field">
 			<p class="control task-input-wrapper">
 				<label
@@ -69,6 +78,7 @@ import {RELATION_KIND} from '@/types/IRelationKind'
 import type {Task as ITask} from '@/client/generated'
 
 import Expandable from '@/components/base/Expandable.vue'
+import FormSelect from '@/components/input/FormSelect.vue'
 import QuickAddMagic from '@/components/tasks/partials/QuickAddMagic.vue'
 import {parseSubtasksViaIndention, type TaskWithParent} from '@/helpers/parseSubtasksViaIndention'
 import {getLabelsFromPrefix} from '@/modules/quickAddMagic'
@@ -78,6 +88,8 @@ import {error} from '@/message'
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
 import {reportSkippedLabels, useQuickAddTask} from '@/composables/useQuickAddTask'
+import {useTaskTemplates} from '@/composables/useTaskTemplates'
+import {useCreateTaskFromTemplateMutation} from '@/client/queries/taskTemplates'
 
 import {useAutoHeightTextarea} from '@/composables/useAutoHeightTextarea'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -102,6 +114,13 @@ const {createNewTasksBulk, findProjectId, ensureLabelsExist, isLoading: loading}
 const showLoading = useDelayedLoading(loading)
 const createRelationMutation = useCreateTaskRelationMutation()
 const router = useRouter()
+const {templates: taskTemplates, isLoading: taskTemplatesLoading} = useTaskTemplates()
+const createTaskFromTemplateMutation = useCreateTaskFromTemplateMutation()
+const selectedTaskTemplateId = ref(0)
+const taskTemplateOptions = computed(() => [
+	{value: 0, label: t('templates.task.select')},
+	...taskTemplates.value.map(template => ({value: template.id, label: template.title})),
+])
 
 // enable only if we don't have a modal
 // onStartTyping(() => {
@@ -244,6 +263,40 @@ async function addTask() {
 	}
 }
 
+function getCurrentProjectId(): number {
+	let currentProjectId = authStore.settings.default_project_id
+	if (typeof router.currentRoute.value.params.projectId !== 'undefined') {
+		currentProjectId = Number(router.currentRoute.value.params.projectId)
+	}
+	return currentProjectId || authStore.settings.default_project_id || 0
+}
+
+async function onTaskTemplateSelect(value: string | number) {
+	const templateId = Number(value)
+	selectedTaskTemplateId.value = templateId
+	if (!templateId) {
+		return
+	}
+
+	const projectId = getCurrentProjectId()
+	if (!projectId) {
+		errorMessage.value = t('project.create.addProjectRequired')
+		selectedTaskTemplateId.value = 0
+		return
+	}
+
+	try {
+		const task = await createTaskFromTemplateMutation.mutateAsync({templateId, projectId})
+		if (task?.id) {
+			emit('tasksAdded', [task as ITask])
+		}
+	} catch {
+		// The context mutation reports request errors through the global toast handler.
+	} finally {
+		selectedTaskTemplateId.value = 0
+	}
+}
+
 function handleEnter(e: KeyboardEvent) {
 	// when pressing shift + enter we want to continue as we normally would. Otherwise, we want to create 
 	// the new task(s). The vue event modifier don't allow this, hence this method.
@@ -277,6 +330,14 @@ defineExpose({
 	// overwrite bulma styles
 .task-add .add-task__field {
 	margin-block-end: 0;
+}
+
+.task-template-row {
+	margin-block-end: 0.5rem;
+}
+
+.task-template-select {
+	max-inline-size: 22rem;
 }
 
 .task-add .add-task__field {

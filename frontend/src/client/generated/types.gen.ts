@@ -1496,6 +1496,18 @@ export type PaginatedProject = {
     total_pages?: number;
 };
 
+export type PaginatedProjectTemplate = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items?: Array<ProjectTemplate> | null;
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+};
+
 export type PaginatedProjectView = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1550,6 +1562,18 @@ export type PaginatedTaskComment = {
      */
     readonly $schema?: string;
     items?: Array<TaskComment> | null;
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+};
+
+export type PaginatedTaskTemplate = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    items?: Array<TaskTemplate> | null;
     page?: number;
     per_page?: number;
     total?: number;
@@ -1934,6 +1958,272 @@ export type ProjectReadBody = {
      * The views configured for this project. Managed through the project view endpoints.
      */
     readonly views?: Array<ProjectView> | null;
+};
+
+export type ProjectTemplate = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * A timestamp when the template was created.
+     */
+    readonly created?: string;
+    /**
+     * The user who created and owns the template.
+     */
+    readonly created_by?: User;
+    /**
+     * A description of the template.
+     */
+    description?: string;
+    /**
+     * The unique numeric id of the project template.
+     */
+    readonly id?: number;
+    /**
+     * The portable project structure: project properties, views, columns, labels and fields.
+     */
+    snapshot?: ProjectTemplateSnapshot;
+    /**
+     * The source project the template was captured from. This is provenance only; deleting the source project or template does not affect instantiated projects.
+     */
+    readonly source_project_id?: number;
+    /**
+     * The name of the project template.
+     */
+    title?: string;
+    /**
+     * A timestamp when the template was last updated.
+     */
+    readonly updated?: string;
+};
+
+export type ProjectTemplateBucket = {
+    /**
+     * A stable snapshot-local key used to remap bucket references.
+     */
+    key?: string;
+    /**
+     * The maximum number of tasks in the column; 0 means unlimited.
+     */
+    limit?: number;
+    /**
+     * The column position in ascending order.
+     */
+    position?: number;
+    /**
+     * The column title.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateField = {
+    /**
+     * The stable machine key of the field.
+     */
+    key?: string;
+    /**
+     * The human-readable field name.
+     */
+    label?: string;
+    /**
+     * Whether the field is required.
+     */
+    required?: boolean;
+    /**
+     * The field data type.
+     */
+    type?: string;
+};
+
+export type ProjectTemplateFromProject = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * An optional description for the template.
+     */
+    description?: string;
+    /**
+     * The created project template.
+     */
+    readonly template?: ProjectTemplate;
+    /**
+     * The name for the new project template.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateInstantiation = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Overrides the project description from the template.
+     */
+    description?: string;
+    /**
+     * Overrides the project color from the template.
+     */
+    hex_color?: string;
+    /**
+     * The label definitions created for the new project structure.
+     */
+    readonly labels?: Array<Label> | null;
+    /**
+     * The parent project for the new project. Omit for a top-level project.
+     */
+    parent_project_id?: number;
+    /**
+     * The project created from the template.
+     */
+    readonly project?: Project;
+    /**
+     * Overrides the project title from the template.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateLabel = {
+    /**
+     * The label description.
+     */
+    description?: string;
+    /**
+     * The label color as a six-digit hex value, without the leading #.
+     */
+    hex_color?: string;
+    /**
+     * The label title.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateProject = {
+    /**
+     * The project description.
+     */
+    description?: string;
+    /**
+     * The project color as a six-digit hex value, without the leading #.
+     */
+    hex_color?: string;
+    /**
+     * The project title used when no override is supplied.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateReadBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * A timestamp when the template was created.
+     */
+    readonly created?: string;
+    /**
+     * The user who created and owns the template.
+     */
+    readonly created_by?: User;
+    /**
+     * A description of the template.
+     */
+    description?: string;
+    /**
+     * The unique numeric id of the project template.
+     */
+    readonly id?: number;
+    /**
+     * The maximum permission the requesting user has on this template (0=read, 1=read/write, 2=admin). All authenticated users can read and instantiate templates; only the owner and instance admins can edit or delete them.
+     */
+    readonly max_permission?: number;
+    /**
+     * The portable project structure: project properties, views, columns, labels and fields.
+     */
+    snapshot?: ProjectTemplateSnapshot;
+    /**
+     * The source project the template was captured from. This is provenance only; deleting the source project or template does not affect instantiated projects.
+     */
+    readonly source_project_id?: number;
+    /**
+     * The name of the project template.
+     */
+    title?: string;
+    /**
+     * A timestamp when the template was last updated.
+     */
+    readonly updated?: string;
+};
+
+export type ProjectTemplateSnapshot = {
+    /**
+     * The field vocabulary and structure carried by the template.
+     */
+    fields?: Array<ProjectTemplateField> | null;
+    /**
+     * The label definitions to recreate.
+     */
+    labels?: Array<ProjectTemplateLabel> | null;
+    /**
+     * The portable project properties.
+     */
+    project?: ProjectTemplateProject;
+    /**
+     * The snapshot format version.
+     */
+    version?: number;
+    /**
+     * The project's lists, boards and other views.
+     */
+    views?: Array<ProjectTemplateView> | null;
+};
+
+export type ProjectTemplateView = {
+    /**
+     * The filter-generated bucket configuration.
+     */
+    bucket_configuration?: Array<ProjectViewBucketConfiguration> | null;
+    /**
+     * The bucket configuration mode: none, manual or filter.
+     */
+    bucket_configuration_mode?: 'none' | 'manual' | 'filter';
+    /**
+     * The manual columns and their ordering.
+     */
+    buckets?: Array<ProjectTemplateBucket> | null;
+    /**
+     * The snapshot key of the default bucket.
+     */
+    default_bucket_key?: string;
+    /**
+     * The snapshot key of the done bucket.
+     */
+    done_bucket_key?: string;
+    /**
+     * The filter configuration for the view.
+     */
+    filter?: TaskCollection;
+    /**
+     * A stable snapshot-local key for this view.
+     */
+    key?: string;
+    /**
+     * The view position in ascending order.
+     */
+    position?: number;
+    /**
+     * The view title.
+     */
+    title?: string;
+    /**
+     * The view kind: list, gantt, table or kanban.
+     */
+    view_kind?: 'list' | 'gantt' | 'table' | 'kanban';
 };
 
 export type ProjectUser = {
@@ -2899,6 +3189,118 @@ export type TaskReminder = {
     relative_period?: number;
     relative_to?: string;
     reminder?: string;
+};
+
+export type TaskTemplate = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * A timestamp when the template was created.
+     */
+    readonly created?: string;
+    /**
+     * The user who created and owns the template.
+     */
+    readonly created_by?: User;
+    /**
+     * The description prefilled on tasks created from this template.
+     */
+    description?: string;
+    /**
+     * The unique numeric id of the task template.
+     */
+    readonly id?: number;
+    /**
+     * The labels to apply to tasks created from this template.
+     */
+    labels?: Array<TaskTemplateLabel> | null;
+    /**
+     * The name of the task template.
+     */
+    title?: string;
+    /**
+     * A timestamp when the template was last updated.
+     */
+    readonly updated?: string;
+};
+
+export type TaskTemplateInstantiation = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Overrides the template description.
+     */
+    description?: string;
+    /**
+     * The numeric id of the project that will contain the task.
+     */
+    project_id?: number;
+    /**
+     * The task created from the template.
+     */
+    readonly task?: Task;
+    /**
+     * Overrides the template title.
+     */
+    title?: string;
+};
+
+export type TaskTemplateLabel = {
+    /**
+     * The label description used when the label is created.
+     */
+    description?: string;
+    /**
+     * The label color as a six-digit hex value, without the leading #.
+     */
+    hex_color?: string;
+    /**
+     * The label title to apply to the created task.
+     */
+    title?: string;
+};
+
+export type TaskTemplateReadBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * A timestamp when the template was created.
+     */
+    readonly created?: string;
+    /**
+     * The user who created and owns the template.
+     */
+    readonly created_by?: User;
+    /**
+     * The description prefilled on tasks created from this template.
+     */
+    description?: string;
+    /**
+     * The unique numeric id of the task template.
+     */
+    readonly id?: number;
+    /**
+     * The labels to apply to tasks created from this template.
+     */
+    labels?: Array<TaskTemplateLabel> | null;
+    /**
+     * The maximum permission the requesting user has on this template (0=read, 1=read/write, 2=admin). All authenticated users can read and use templates; only the owner and instance admins can edit or delete them.
+     */
+    readonly max_permission?: number;
+    /**
+     * The name of the task template.
+     */
+    title?: string;
+    /**
+     * A timestamp when the template was last updated.
+     */
+    readonly updated?: string;
 };
 
 export type Team = {
@@ -4839,6 +5241,14 @@ export type PaginatedProjectWritable = {
     total_pages?: number;
 };
 
+export type PaginatedProjectTemplateWritable = {
+    items?: Array<ProjectTemplateWritable> | null;
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+};
+
 export type PaginatedProjectViewWritable = {
     items?: Array<ProjectViewWritable> | null;
     page?: number;
@@ -4873,6 +5283,14 @@ export type PaginatedTaskAttachmentWritable = {
 
 export type PaginatedTaskCommentWritable = {
     items?: Array<TaskCommentWritable> | null;
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+};
+
+export type PaginatedTaskTemplateWritable = {
+    items?: Array<TaskTemplateWritable> | null;
     page?: number;
     per_page?: number;
     total?: number;
@@ -5075,6 +5493,66 @@ export type ProjectReadBodyWritable = {
     position?: number;
     /**
      * The title of the project. You'll see this in the overview.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateWritable = {
+    /**
+     * A description of the template.
+     */
+    description?: string;
+    /**
+     * The portable project structure: project properties, views, columns, labels and fields.
+     */
+    snapshot?: ProjectTemplateSnapshot;
+    /**
+     * The name of the project template.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateFromProjectWritable = {
+    /**
+     * An optional description for the template.
+     */
+    description?: string;
+    /**
+     * The name for the new project template.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateInstantiationWritable = {
+    /**
+     * Overrides the project description from the template.
+     */
+    description?: string;
+    /**
+     * Overrides the project color from the template.
+     */
+    hex_color?: string;
+    /**
+     * The parent project for the new project. Omit for a top-level project.
+     */
+    parent_project_id?: number;
+    /**
+     * Overrides the project title from the template.
+     */
+    title?: string;
+};
+
+export type ProjectTemplateReadBodyWritable = {
+    /**
+     * A description of the template.
+     */
+    description?: string;
+    /**
+     * The portable project structure: project properties, views, columns, labels and fields.
+     */
+    snapshot?: ProjectTemplateSnapshot;
+    /**
+     * The name of the project template.
      */
     title?: string;
 };
@@ -5398,6 +5876,51 @@ export type TaskRelationWritable = {
      * The kind of relation, describing the direction from the base task to the other task (e.g. subtask, blocking, related). The inverse relation is created automatically.
      */
     relation_kind?: 'subtask' | 'parenttask' | 'related' | 'duplicateof' | 'duplicates' | 'blocking' | 'blocked' | 'precedes' | 'follows' | 'copiedfrom' | 'copiedto';
+};
+
+export type TaskTemplateWritable = {
+    /**
+     * The description prefilled on tasks created from this template.
+     */
+    description?: string;
+    /**
+     * The labels to apply to tasks created from this template.
+     */
+    labels?: Array<TaskTemplateLabel> | null;
+    /**
+     * The name of the task template.
+     */
+    title?: string;
+};
+
+export type TaskTemplateInstantiationWritable = {
+    /**
+     * Overrides the template description.
+     */
+    description?: string;
+    /**
+     * The numeric id of the project that will contain the task.
+     */
+    project_id?: number;
+    /**
+     * Overrides the template title.
+     */
+    title?: string;
+};
+
+export type TaskTemplateReadBodyWritable = {
+    /**
+     * The description prefilled on tasks created from this template.
+     */
+    description?: string;
+    /**
+     * The labels to apply to tasks created from this template.
+     */
+    labels?: Array<TaskTemplateLabel> | null;
+    /**
+     * The name of the task template.
+     */
+    title?: string;
 };
 
 export type TeamWritable = {
@@ -8039,6 +8562,237 @@ export type OauthTokenResponses = {
 
 export type OauthTokenResponse = OauthTokenResponses[keyof OauthTokenResponses];
 
+export type ProjectTemplatesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 1-based page number.
+         */
+        page?: number;
+        /**
+         * Items per page. Defaults to the instance's configured maximum (service.maxitemsperpage, reported as max_items_per_page by /info) and is silently capped at it; asking for more is not an error.
+         */
+        per_page?: number;
+        /**
+         * Search query; filters the list to items matching this string.
+         */
+        q?: string;
+    };
+    url: '/project-templates';
+};
+
+export type ProjectTemplatesListErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTemplatesListError = ProjectTemplatesListErrors[keyof ProjectTemplatesListErrors];
+
+export type ProjectTemplatesListResponses = {
+    /**
+     * OK
+     */
+    200: PaginatedProjectTemplate;
+};
+
+export type ProjectTemplatesListResponse = ProjectTemplatesListResponses[keyof ProjectTemplatesListResponses];
+
+export type ProjectTemplatesCreateData = {
+    body: ProjectTemplateWritable;
+    path?: never;
+    query?: never;
+    url: '/project-templates';
+};
+
+export type ProjectTemplatesCreateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTemplatesCreateError = ProjectTemplatesCreateErrors[keyof ProjectTemplatesCreateErrors];
+
+export type ProjectTemplatesCreateResponses = {
+    /**
+     * Created
+     */
+    201: ProjectTemplate;
+};
+
+export type ProjectTemplatesCreateResponse = ProjectTemplatesCreateResponses[keyof ProjectTemplatesCreateResponses];
+
+export type ProjectTemplatesDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the project template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/project-templates/{id}';
+};
+
+export type ProjectTemplatesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTemplatesDeleteError = ProjectTemplatesDeleteErrors[keyof ProjectTemplatesDeleteErrors];
+
+export type ProjectTemplatesDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ProjectTemplatesDeleteResponse = ProjectTemplatesDeleteResponses[keyof ProjectTemplatesDeleteResponses];
+
+export type ProjectTemplatesReadData = {
+    body?: never;
+    headers?: {
+        /**
+         * Succeeds if the server's resource matches one of the passed values.
+         */
+        'If-Match'?: Array<string> | null;
+        /**
+         * Succeeds if the server's resource matches none of the passed values. On writes, the special value * may be used to match any existing value.
+         */
+        'If-None-Match'?: Array<string> | null;
+        /**
+         * Succeeds if the server's resource date is more recent than the passed date.
+         */
+        'If-Modified-Since'?: string;
+        /**
+         * Succeeds if the server's resource date is older or the same as the passed date.
+         */
+        'If-Unmodified-Since'?: string;
+    };
+    path: {
+        /**
+         * The numeric id of the project template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/project-templates/{id}';
+};
+
+export type ProjectTemplatesReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTemplatesReadError = ProjectTemplatesReadErrors[keyof ProjectTemplatesReadErrors];
+
+export type ProjectTemplatesReadResponses = {
+    /**
+     * OK
+     */
+    200: ProjectTemplateReadBody;
+};
+
+export type ProjectTemplatesReadResponse = ProjectTemplatesReadResponses[keyof ProjectTemplatesReadResponses];
+
+export type PatchProjectTemplatesReadData = {
+    body: Array<JsonPatchOp> | null;
+    path: {
+        /**
+         * The numeric id of the project template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/project-templates/{id}';
+};
+
+export type PatchProjectTemplatesReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type PatchProjectTemplatesReadError = PatchProjectTemplatesReadErrors[keyof PatchProjectTemplatesReadErrors];
+
+export type PatchProjectTemplatesReadResponses = {
+    /**
+     * OK
+     */
+    200: ProjectTemplate;
+};
+
+export type PatchProjectTemplatesReadResponse = PatchProjectTemplatesReadResponses[keyof PatchProjectTemplatesReadResponses];
+
+export type ProjectTemplatesUpdateData = {
+    body: ProjectTemplateReadBodyWritable;
+    path: {
+        /**
+         * The numeric id of the project template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/project-templates/{id}';
+};
+
+export type ProjectTemplatesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTemplatesUpdateError = ProjectTemplatesUpdateErrors[keyof ProjectTemplatesUpdateErrors];
+
+export type ProjectTemplatesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: ProjectTemplate;
+};
+
+export type ProjectTemplatesUpdateResponse = ProjectTemplatesUpdateResponses[keyof ProjectTemplatesUpdateResponses];
+
+export type ProjectTemplatesInstantiateData = {
+    body: ProjectTemplateInstantiationWritable;
+    path: {
+        /**
+         * The numeric id of the project template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/project-templates/{id}/instantiate';
+};
+
+export type ProjectTemplatesInstantiateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectTemplatesInstantiateError = ProjectTemplatesInstantiateErrors[keyof ProjectTemplatesInstantiateErrors];
+
+export type ProjectTemplatesInstantiateResponses = {
+    /**
+     * Created
+     */
+    201: ProjectTemplateInstantiation;
+};
+
+export type ProjectTemplatesInstantiateResponse = ProjectTemplatesInstantiateResponses[keyof ProjectTemplatesInstantiateResponses];
+
 export type ProjectsListData = {
     body?: never;
     path?: never;
@@ -8613,6 +9367,36 @@ export type ProjectsBackgroundUploadResponses = {
 };
 
 export type ProjectsBackgroundUploadResponse = ProjectsBackgroundUploadResponses[keyof ProjectsBackgroundUploadResponses];
+
+export type ProjectsCreateTemplateData = {
+    body: ProjectTemplateFromProjectWritable;
+    path: {
+        /**
+         * The numeric id of the source project.
+         */
+        project: number;
+    };
+    query?: never;
+    url: '/projects/{project}/project-templates';
+};
+
+export type ProjectsCreateTemplateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type ProjectsCreateTemplateError = ProjectsCreateTemplateErrors[keyof ProjectsCreateTemplateErrors];
+
+export type ProjectsCreateTemplateResponses = {
+    /**
+     * Created
+     */
+    201: ProjectTemplateFromProject;
+};
+
+export type ProjectsCreateTemplateResponse = ProjectsCreateTemplateResponses[keyof ProjectsCreateTemplateResponses];
 
 export type SharesListData = {
     body?: never;
@@ -10028,6 +10812,237 @@ export type SubscriptionsCreateResponses = {
 };
 
 export type SubscriptionsCreateResponse = SubscriptionsCreateResponses[keyof SubscriptionsCreateResponses];
+
+export type TaskTemplatesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 1-based page number.
+         */
+        page?: number;
+        /**
+         * Items per page. Defaults to the instance's configured maximum (service.maxitemsperpage, reported as max_items_per_page by /info) and is silently capped at it; asking for more is not an error.
+         */
+        per_page?: number;
+        /**
+         * Search query; filters the list to items matching this string.
+         */
+        q?: string;
+    };
+    url: '/task-templates';
+};
+
+export type TaskTemplatesListErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskTemplatesListError = TaskTemplatesListErrors[keyof TaskTemplatesListErrors];
+
+export type TaskTemplatesListResponses = {
+    /**
+     * OK
+     */
+    200: PaginatedTaskTemplate;
+};
+
+export type TaskTemplatesListResponse = TaskTemplatesListResponses[keyof TaskTemplatesListResponses];
+
+export type TaskTemplatesCreateData = {
+    body: TaskTemplateWritable;
+    path?: never;
+    query?: never;
+    url: '/task-templates';
+};
+
+export type TaskTemplatesCreateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskTemplatesCreateError = TaskTemplatesCreateErrors[keyof TaskTemplatesCreateErrors];
+
+export type TaskTemplatesCreateResponses = {
+    /**
+     * Created
+     */
+    201: TaskTemplate;
+};
+
+export type TaskTemplatesCreateResponse = TaskTemplatesCreateResponses[keyof TaskTemplatesCreateResponses];
+
+export type TaskTemplatesDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * The numeric id of the task template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/task-templates/{id}';
+};
+
+export type TaskTemplatesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskTemplatesDeleteError = TaskTemplatesDeleteErrors[keyof TaskTemplatesDeleteErrors];
+
+export type TaskTemplatesDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TaskTemplatesDeleteResponse = TaskTemplatesDeleteResponses[keyof TaskTemplatesDeleteResponses];
+
+export type TaskTemplatesReadData = {
+    body?: never;
+    headers?: {
+        /**
+         * Succeeds if the server's resource matches one of the passed values.
+         */
+        'If-Match'?: Array<string> | null;
+        /**
+         * Succeeds if the server's resource matches none of the passed values. On writes, the special value * may be used to match any existing value.
+         */
+        'If-None-Match'?: Array<string> | null;
+        /**
+         * Succeeds if the server's resource date is more recent than the passed date.
+         */
+        'If-Modified-Since'?: string;
+        /**
+         * Succeeds if the server's resource date is older or the same as the passed date.
+         */
+        'If-Unmodified-Since'?: string;
+    };
+    path: {
+        /**
+         * The numeric id of the task template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/task-templates/{id}';
+};
+
+export type TaskTemplatesReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskTemplatesReadError = TaskTemplatesReadErrors[keyof TaskTemplatesReadErrors];
+
+export type TaskTemplatesReadResponses = {
+    /**
+     * OK
+     */
+    200: TaskTemplateReadBody;
+};
+
+export type TaskTemplatesReadResponse = TaskTemplatesReadResponses[keyof TaskTemplatesReadResponses];
+
+export type PatchTaskTemplatesReadData = {
+    body: Array<JsonPatchOp> | null;
+    path: {
+        /**
+         * The numeric id of the task template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/task-templates/{id}';
+};
+
+export type PatchTaskTemplatesReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type PatchTaskTemplatesReadError = PatchTaskTemplatesReadErrors[keyof PatchTaskTemplatesReadErrors];
+
+export type PatchTaskTemplatesReadResponses = {
+    /**
+     * OK
+     */
+    200: TaskTemplate;
+};
+
+export type PatchTaskTemplatesReadResponse = PatchTaskTemplatesReadResponses[keyof PatchTaskTemplatesReadResponses];
+
+export type TaskTemplatesUpdateData = {
+    body: TaskTemplateReadBodyWritable;
+    path: {
+        /**
+         * The numeric id of the task template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/task-templates/{id}';
+};
+
+export type TaskTemplatesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskTemplatesUpdateError = TaskTemplatesUpdateErrors[keyof TaskTemplatesUpdateErrors];
+
+export type TaskTemplatesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: TaskTemplate;
+};
+
+export type TaskTemplatesUpdateResponse = TaskTemplatesUpdateResponses[keyof TaskTemplatesUpdateResponses];
+
+export type TaskTemplatesCreateTaskData = {
+    body: TaskTemplateInstantiationWritable;
+    path: {
+        /**
+         * The numeric id of the task template.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/task-templates/{id}/tasks';
+};
+
+export type TaskTemplatesCreateTaskErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskTemplatesCreateTaskError = TaskTemplatesCreateTaskErrors[keyof TaskTemplatesCreateTaskErrors];
+
+export type TaskTemplatesCreateTaskResponses = {
+    /**
+     * Created
+     */
+    201: TaskTemplateInstantiation;
+};
+
+export type TaskTemplatesCreateTaskResponse = TaskTemplatesCreateTaskResponses[keyof TaskTemplatesCreateTaskResponses];
 
 export type TasksListData = {
     body?: never;

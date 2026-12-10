@@ -1975,5 +1975,60 @@
     "projectInTrash": "This project is in the trash. It was deleted {since}.",
     "projectInTrashBy": "This project is in the trash. {user} deleted it {since}.",
     "projectInTrashByYou": "This project is in the trash. You deleted it {since}."
+  },
+  "templates": {
+    "title": "Templates",
+    "tabs": {
+      "projects": "Project templates",
+      "tasks": "Task templates"
+    },
+    "project": {
+      "select": "Project template",
+      "blank": "Blank project",
+      "manage": "Manage templates",
+      "create": "New project template",
+      "edit": "Edit project template",
+      "delete": "Delete project template",
+      "deleteConfirm": "Delete this project template? Projects already created from it will keep their lists, labels and fields.",
+      "name": "Template name",
+      "description": "Description",
+      "save": "Save template",
+      "saveChanges": "Save changes",
+      "createSuccess": "Project template created.",
+      "captureSuccess": "Project saved as a template.",
+      "updateSuccess": "Project template updated.",
+      "deleteSuccess": "Project template deleted.",
+      "instantiateSuccess": "Project created from template.",
+      "empty": "No project templates yet. Save an existing project as a template to reuse its structure.",
+      "use": "Create project",
+      "views": "{count} views",
+      "labels": "{count} labels",
+      "fields": "{count} fields",
+      "captureTitle": "Save project as template",
+      "captureText": "Capture this project’s views, lists, kanban columns, filters and labels as a reusable template.",
+      "captureButton": "Save template",
+      "defaultNameSuffix": "template",
+      "viewTemplates": "View templates"
+    },
+    "task": {
+      "create": "New task template",
+      "edit": "Edit task template",
+      "delete": "Delete task template",
+      "deleteConfirm": "Delete this task template? Tasks already created from it keep their title, description and labels.",
+      "name": "Template name",
+      "description": "Prefilled description",
+      "labels": "Labels (comma separated)",
+      "save": "Save template",
+      "saveChanges": "Save changes",
+      "createSuccess": "Task template created.",
+      "updateSuccess": "Task template updated.",
+      "deleteSuccess": "Task template deleted.",
+      "createTaskSuccess": "Task created from template.",
+      "empty": "No task templates yet. Create reusable title, description and label presets.",
+      "use": "Create task",
+      "select": "Apply task template",
+      "targetProject": "Target project",
+      "createTask": "Create task in project"
+    }
   }
 }

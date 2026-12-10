@@ -71,6 +71,8 @@ func GetTables() []interface{} {
 		&ProjectView{},
 		&TaskPosition{},
 		&TaskBucket{},
+		&ProjectTemplate{},
+		&TaskTemplate{},
 		&TaskUnreadStatus{},
 		&Session{},
 		&OAuthCode{},

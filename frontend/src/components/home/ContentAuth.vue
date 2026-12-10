@@ -127,6 +127,7 @@ watch(() => route.name as string, (routeName) => {
 				'teams.edit',
 				'tasks.range',
 				'labels.index',
+				'templates.index',
 				'migrate.start',
 				'projects.index',
 			].includes(routeName) ||
